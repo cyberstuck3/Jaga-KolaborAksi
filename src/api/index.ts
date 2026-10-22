@@ -10,7 +10,8 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const isConfigured = Boolean(url && anonKey)
 
-export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'missing-anon-key')
+// `||` (bukan `??`): env yang ada tapi kosong juga dianggap belum dikonfigurasi.
+export const supabase = createClient(url || 'http://localhost:54321', anonKey || 'missing-anon-key')
 
 export class ApiError extends Error {
   code: T.ErrorCode | string

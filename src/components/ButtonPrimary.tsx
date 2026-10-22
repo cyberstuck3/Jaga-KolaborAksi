@@ -1,26 +1,34 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
- * Tombol utama Jaga Bumi. `light`: putih teks merah ("MULAI BERGABUNG"),
- * `dark`: navy ("BAGIKAN"), `gradient`: merah ("UNDUH").
+ * Tombol utama Jaga Bumi sesuai Figma: radius 18, drop shadow 0 4 4 + inner shadow -2 -4 9.
+ * `light`: putih teks #B62B2B 328×50 ("MULAI BERGABUNG"), `gradient`: merah #AF1227
+ * ("UNDUH"), `dark`: navy #001C4B ("BAGIKAN"), keduanya 158×43.
  */
 export function ButtonPrimary({
   variant = 'light',
   icon,
   children,
-  className = '',
+  style,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'light' | 'dark' | 'gradient'; icon?: ReactNode }) {
-  const styles = {
-    light: 'bg-white text-brand-primary',
-    dark: 'bg-accent-navy text-white',
-    gradient: 'bg-gradient-to-b from-brand-bright to-brand-primary text-white',
-  }[variant]
+  const light = variant === 'light'
   return (
     <button
       type="button"
       {...rest}
-      className={`flex h-14 w-full items-center justify-center gap-3 rounded-full text-lg font-bold uppercase shadow-[0_6px_10px_rgba(0,0,0,0.25)] transition active:scale-[0.98] disabled:opacity-50 ${styles} ${className}`}
+      style={{
+        width: light ? 328 : 158,
+        height: light ? 50 : 43,
+        borderRadius: 18,
+        fontSize: 15,
+        lineHeight: '22.5px',
+        boxShadow: '0 4px 4px rgba(0,0,0,0.25), inset -2px -4px 9px rgba(0,0,0,0.25)',
+        ...style,
+      }}
+      className={`flex items-center justify-center gap-3 font-bold uppercase transition active:scale-[0.98] disabled:opacity-60 ${
+        { light: 'bg-white text-brand-buttonText', gradient: 'bg-brand-primary text-white', dark: 'bg-accent-navy text-white' }[variant]
+      }`}
     >
       {icon}
       {children}

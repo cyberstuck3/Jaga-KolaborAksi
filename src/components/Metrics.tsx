@@ -1,52 +1,75 @@
+import coin from '../assets/figma/coin.png'
+import handshakeWhite from '../assets/figma/handshake-white.svg'
+import handshake from '../assets/figma/handshake.svg'
+import treeWhite from '../assets/figma/tree-white.svg'
+import tree from '../assets/figma/tree.svg'
 import { formatJumlahPohon, formatPoin } from '../lib/format'
-import { CoinIcon, HandshakeIcon, TreeIcon } from './icons'
+import { at } from './layout'
 
 export type MetricVariant = 'poin-only' | 'pohon-poin'
 
 export interface Metrics {
-  /** Total poin; kolom pohon dihitung dari poin (FR-15: 50.000 poin = 1 pohon). */
+  /** Total poin; jumlah pohon dihitung dari poin (FR-15: 50.000 poin = 1 pohon). */
   poin: number
 }
 
+const PILL = { background: '#AF1227', borderRadius: 14, boxShadow: 'inset 2px 2px 4px rgba(0,0,0,0.25)' }
+
+/** Angka di slot sempit desain: font mengecil bila digitnya lebih panjang dari contoh Figma. */
+const fit = (text: string, base: number, maxChars: number) =>
+  text.length <= maxChars ? base : Math.max(base * (maxChars / text.length), base * 0.55)
+
 /**
- * Kolom skor leaderboard (FR-70): koin + poin, atau pohon | poin.
- * `size="sm"` untuk podium, `"md"` untuk baris 4–10.
+ * Pill skor leaderboard (FR-70), ukuran & posisi isi mengikuti Figma:
+ * - `row` + `pohon-poin`: 133×35 (Android Compact 2/3, baris 4–10)
+ * - `row` + `poin-only`: 137×21 + koin 24 px (Android Compact 1)
+ * - `podium` + `pohon-poin`: 94×21, `podium` + `poin-only`: 90×16
  */
-export function MetricPill({
-  metrics,
-  variant,
-  size = 'md',
-}: {
-  metrics: Metrics
-  variant: MetricVariant
-  size?: 'sm' | 'md'
-}) {
-  const sm = size === 'sm'
-  if (variant === 'poin-only') {
+export function MetricPill({ metrics, variant, size }: { metrics: Metrics; variant: MetricVariant; size: 'row' | 'podium' }) {
+  const poin = formatPoin(metrics.poin)
+  const pohon = formatJumlahPohon(metrics.poin)
+
+  if (variant === 'poin-only' && size === 'row') {
     return (
-      <div className={`flex items-center rounded-full bg-brand-primary text-white ${sm ? 'h-6 gap-2 pl-0.5 pr-4' : 'h-9 gap-3 pl-5 pr-0'}`}>
-        {sm && <CoinIcon className="size-5" />}
-        <span className={`tabular-nums ${sm ? 'text-sm' : 'flex-1 text-right text-base font-bold'}`}>{formatPoin(metrics.poin)}</span>
-        {!sm && <CoinIcon className="-mr-1 size-9" />}
+      <div style={{ position: 'relative', width: 141, height: 24 }}>
+        <div style={{ ...PILL, ...at(0, 2, 137, 21) }} />
+        <span style={at(14, 2, 103, 21, { fontSize: fit(poin, 13, 7), lineHeight: '21px' })} className="text-center font-bold text-white">
+          {poin}
+        </span>
+        <img src={coin} alt="" style={at(117, 0, 24, 24)} />
       </div>
     )
   }
-  return (
-    <div className={`flex items-center rounded-full bg-brand-primary text-white ${sm ? 'gap-1 px-1.5 py-0.5' : 'gap-2 px-2.5 py-1.5'}`}>
-      <TreeIcon className={sm ? 'size-3.5' : 'size-6'} color={sm ? '#FFFFFF' : undefined} />
-      <Stat value={formatJumlahPohon(metrics.poin)} unit="Pohon" sm={sm} />
-      <span className={`w-px self-stretch bg-white ${sm ? 'my-0.5' : 'my-1'}`} />
-      <HandshakeIcon className={sm ? 'h-3 w-4' : 'h-5 w-7'} color={sm ? '#FFFFFF' : undefined} />
-      <Stat value={formatPoin(metrics.poin)} unit="Poin" sm={sm} />
-    </div>
-  )
-}
+  if (variant === 'poin-only') {
+    return (
+      <div style={{ ...PILL, position: 'relative', width: 90, height: 16 }}>
+        <img src={coin} alt="" style={at(1, 1, 15, 15)} />
+        <span style={at(13, 0, 70, 16,{ fontSize: fit(poin, 13, 7), lineHeight: '16px' })} className="text-center text-white">
+          {poin}
+        </span>
+      </div>
+    )
+  }
 
-function Stat({ value, unit, sm }: { value: string; unit: string; sm: boolean }) {
+  const row = size === 'row'
+  // Koordinat relatif dari frame Figma (lihat JSDoc).
+  const p = row
+    ? { w: 133, h: 35, icon: [11, 6, 19.5, 21.5], num: [33, 3], unit: [34, 20], div: [67, 6, 22], hs: [76, 11, 21, 15.5], num2: [105, 2], unit2: [106, 19], fs: 15, us: 6 }
+    : { w: 94, h: 21, icon: [5, 2, 15, 16.5], num: [22, 0], unit: [22, 11], div: [47, 2, 16], hs: [51, 5, 15, 11.1], num2: [71, 0], unit2: [71, 10], fs: 10, us: 6 }
+  const numMax = row ? 32 : 22
   return (
-    <span className="flex flex-col leading-none">
-      <span className={`font-bold tabular-nums ${sm ? 'text-[10px]' : 'text-sm'}`}>{value}</span>
-      <span className={sm ? 'text-[7px]' : 'text-[9px]'}>{unit}</span>
-    </span>
+    <div style={{ ...PILL, position: 'relative', width: p.w, height: p.h }} className="text-white">
+      <img src={row ? tree : treeWhite} alt="" style={at(p.icon[0], p.icon[1], p.icon[2], p.icon[3])} />
+      <span style={at(p.num[0], p.num[1], numMax, p.fs * 1.5, { fontSize: fit(pohon, p.fs, row ? 3 : 4), lineHeight: `${p.fs * 1.5}px` })} className="whitespace-nowrap font-bold">
+        {pohon}
+      </span>
+      <span style={at(p.unit[0], p.unit[1], undefined, 9, { fontSize: p.us, lineHeight: '9px' })}>Pohon</span>
+      <span style={at(p.div[0] - 1, p.div[1], 2, p.div[2])} className="bg-white" />
+      <img src={row ? handshake : handshakeWhite} alt="" style={at(p.hs[0], p.hs[1], p.hs[2], p.hs[3])} />
+      <span style={at(p.num2[0], p.num2[1], p.w - p.num2[0] - 2, p.fs * 1.5, { fontSize: fit(poin, p.fs, row ? 2 : 3), lineHeight: `${p.fs * 1.5}px` })} className="whitespace-nowrap font-bold">
+        {poin}
+      </span>
+      <span style={at(p.unit2[0], p.unit2[1], undefined, 9, { fontSize: p.us, lineHeight: '9px' })}>Poin</span>
+    </div>
   )
 }

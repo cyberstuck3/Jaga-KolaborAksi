@@ -9,11 +9,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Pola "+" dan "×" samar di latar layar Jaga Bumi. */
-.bg-plus {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-opacity='.18' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M20 8v24M8 20h24M78 50l18 18M96 50L78 68M40 80v24M28 92h24M98 96v14M91 103h14'/%3E%3C/svg%3E");
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* Di artboard, gambar memakai ukuran Figma persis (boleh lebih lebar dari kanvas). */
+.artboard img {
+  max-width: none;
 }

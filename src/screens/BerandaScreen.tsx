@@ -1,13 +1,23 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { CrownIcon, HandshakeIcon, SproutIllustration } from '../components/icons'
+import beranda from '../assets/figma/beranda.jpg'
+import handshake from '../assets/figma/handshake-white-sm.svg'
+import { Artboard } from '../components/Artboard'
+import { at } from '../components/layout'
 import { formatPoin } from '../lib/format'
 import { useSession, useWallet } from '../store'
 
+const W = 393
+const H = 852
+
+/** Teks pill 12 px; diperkecil bila angka lebih panjang dari contoh desain ("883 poin"). */
+const pillFont = (text: string) => Math.min(12, (58 / text.length) * 1.75)
+
 /**
- * Beranda MyTelkomsel (versi ringkas, mockup beranda-mytelkomsel.png sebagai referensi).
- * Dua pill saldo (PRD 4.2): mahkota = Telkomsel Poin, jabat tangan = Poin Aksi.
- * Banner "Tukar poin, Berikan dampak" adalah pintu masuk Jaga Bumi (FR-01).
+ * Beranda MyTelkomsel sesuai frame Figma "iPhone 16 - 1" (render asli sebagai latar).
+ * Dua pill saldo (PRD 4.2) ditimpa dengan data asli: mahkota = Telkomsel Poin,
+ * jabat tangan = Poin Aksi. Banner "Tukar poin, Berikan dampak" → Jaga Bumi (FR-01);
+ * tab Reward → leaderboard.
  */
 export default function BerandaScreen() {
   const userId = useSession((s) => s.userId)
@@ -17,54 +27,39 @@ export default function BerandaScreen() {
     void load(userId)
   }, [load, userId])
 
-  return (
-    <div className="mx-auto min-h-dvh max-w-[430px] bg-white">
-      <div className="bg-gradient-to-b from-[#A6C93A] via-[#5E9A1E] to-[#2F6A0E] px-4 pb-10 pt-4">
-        <header className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-brand-bright to-[#FF7A1A] font-bold text-white">
-            {userId.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="flex flex-1 justify-end gap-2">
-            <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F7A21B] to-[#FDC84A] px-3 py-1 text-sm font-bold text-white">
-              <CrownIcon className="size-4" />
-              {formatPoin(telkomselPoin)} poin
-            </span>
-            <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0E8A8A] to-[#1FB5B5] px-3 py-1 text-sm font-bold text-white">
-              <HandshakeIcon className="h-4 w-5" color="#FFFFFF" />
-              {formatPoin(poinAksi)} poin
-            </span>
-          </div>
-        </header>
+  const tp = `${formatPoin(telkomselPoin)} poin`
+  const pa = `${formatPoin(poinAksi)} poin`
 
-        <Link to="/jaga-bumi" className="mt-6 flex items-center">
-          <div className="flex-1 text-white">
-            <h1 className="text-2xl font-extrabold leading-tight">
-              Tukar poin
-              <br />
-              Berikan dampak
-            </h1>
-            <p className="mt-1 text-sm leading-snug">Satu langkah kecilmu sangatlah berarti</p>
-            <span className="mt-3 inline-block text-xs">Cek Sekarang ›</span>
-          </div>
-          <SproutIllustration className="w-36 shrink-0" />
-        </Link>
+  return (
+    <Artboard width={W} height={H} pageBackground="#FFFFFF">
+      <img src={beranda} alt="" style={at(0, 0, W, H)} />
+
+      {/* Pill Telkomsel Poin (menimpa tangkapan layar di desain). */}
+      <div
+        style={at(290, 293, 82, 19, { borderRadius: 9.5, background: 'linear-gradient(90deg, #A67206 0%, #C4820B 60%, #DF8D0F 100%)' })}
+        className="flex items-center gap-1 pl-[6px] text-white"
+        aria-label={`Telkomsel Poin ${tp}`}
+      >
+        <svg viewBox="0 0 24 24" width={12} height={12} aria-hidden>
+          <path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" fill="#FDAD34" />
+        </svg>
+        <span style={{ fontSize: pillFont(tp), lineHeight: '18px' }} className="whitespace-nowrap font-semibold">
+          {tp}
+        </span>
+      </div>
+      {/* Pill Poin Aksi ("Rectangle 1" radial #6DFBEC → #05695F). */}
+      <div
+        style={at(290, 316, 82, 19, { borderRadius: 9.5, background: 'radial-gradient(ellipse at 100% 50%, #6DFBEC 0%, #05695F 100%)' })}
+        aria-label={`Poin Aksi ${pa}`}
+      >
+        <img src={handshake} alt="" style={at(7, 5, 12, 8.9)} />
+        <span style={at(24, 1, 56, 18, { fontSize: pillFont(pa), lineHeight: '18px' })} className="whitespace-nowrap font-semibold text-white">
+          {pa}
+        </span>
       </div>
 
-      <nav className="-mt-5 rounded-t-3xl bg-white px-4 pt-6">
-        <h2 className="text-sm font-bold text-ink">Jaga Bumi</h2>
-        <div className="mt-3 grid grid-cols-3 gap-3 text-center text-xs text-ink">
-          {[
-            { to: '/jaga-bumi', label: 'Donasi Pohon', emoji: '🌳' },
-            { to: '/leaderboard', label: 'Leaderboard', emoji: '🏆' },
-            { to: '/donasi-saya', label: 'Donasi Saya', emoji: '🧾' },
-          ].map((l) => (
-            <Link key={l.to} to={l.to} className="flex flex-col items-center gap-2 rounded-2xl bg-surface-row/20 py-4">
-              <span className="text-3xl">{l.emoji}</span>
-              {l.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-    </div>
+      <Link to="/jaga-bumi" aria-label="Tukar poin, berikan dampak. Cek sekarang" style={at(0, 70, W, 140)} />
+      <Link to="/leaderboard" aria-label="Reward: leaderboard Jaga Bumi" style={at(236, 775, 66, 77)} />
+    </Artboard>
   )
 }
