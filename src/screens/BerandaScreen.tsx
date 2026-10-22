@@ -33,6 +33,10 @@ export default function BerandaScreen() {
   return (
     <Artboard width={W} height={H} pageBackground="#FFFFFF">
       <img src={beranda} alt="" style={at(0, 0, W, H)} />
+      {/* Nomor HP asli di screenshot desain sudah dihapus dari gambar (privasi); ini nomor dummy. */}
+      <span style={at(31, 296, 85, 16, { fontSize: 10.7, lineHeight: '16px' })} className="whitespace-nowrap text-white">
+        0811 0000 2026
+      </span>
 
       {/* Pill Telkomsel Poin (menimpa tangkapan layar di desain). */}
       <div
