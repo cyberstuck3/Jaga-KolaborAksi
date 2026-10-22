@@ -338,3 +338,26 @@ describe('tim tersimpan', () => {
       .toBe('TEAM_MISSION_LIMIT')
   })
 })
+
+describe('hak akses klien publik', () => {
+  const canExec = async (role: string, fn: string) =>
+    (await sql<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [role, fn]))[0].ok
+
+  it('kontrol demo hanya dari SQL Editor', async () => {
+    for (const fn of ['demo_reset()', 'demo_time_travel(int, int, int)', 'demo_grant_points(text, bigint, bigint)', 'run_settlement_batch()']) {
+      expect(await canExec('anon', fn)).toBe(false)
+    }
+  })
+
+  it('RPC aplikasi & fungsi baca tetap terbuka', async () => {
+    for (const fn of ['get_wallet(text)', 'contribute(text, uuid, bigint, text, boolean, boolean, text)', 'demo_state()', 'get_audit()']) {
+      expect(await canExec('anon', fn)).toBe(true)
+    }
+  })
+
+  it('fungsi baru tidak otomatis terbuka', async () => {
+    await db.exec('create function zz_baru() returns int language sql as $$ select 1 $$')
+    expect(await canExec('anon', 'zz_baru()')).toBe(false)
+    await db.exec('drop function zz_baru()')
+  })
+})

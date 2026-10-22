@@ -173,7 +173,11 @@ export const api = {
   runSettlementBatch: () => call<{ batch: T.Audit['batches'][number] | null; pending_points: number }>('run_settlement_batch'),
 }
 
-/** Kontrol khusus demo pitching (mesin waktu, simulasi gangguan, audit). */
+/**
+ * Kontrol khusus demo pitching. Fungsi yang mengubah data (reset, mesin waktu, tambah poin,
+ * settlement) dikunci untuk publishable key (migrasi lock_demo) dan akan gagal dari browser;
+ * jalankan dari SQL Editor Supabase. state/users/audit/missions tetap bisa dipakai.
+ */
 export const demo = {
   state: () => call<T.DemoState>('demo_state'),
   users: () => call<T.DemoUser[]>('demo_list_users'),

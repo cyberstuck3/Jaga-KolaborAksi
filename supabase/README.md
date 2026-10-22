@@ -9,6 +9,7 @@ ada di fungsi Postgres, dipanggil dari frontend lewat `src/api` (`api.*` dan `de
 2. Buka **SQL Editor** dan jalankan isi file berikut **secara berurutan**:
    1. `migrations/20261021000001_core.sql`
    2. `migrations/20261021000002_demo.sql`
+   3. `migrations/20261022000001_lock_demo.sql`
 3. Masih di SQL Editor, isi data demo: `select demo_reset();`
 4. Buka **Project Settings → API**, salin *Project URL* dan *anon public key* ke `.env.local`
    (salin dari `.env.example`).
@@ -38,8 +39,11 @@ Saldo di atas adalah kondisi setelah `demo_reset()`.
 | Kantor Hijau Sudirman | Deadline 2–5 hari lagi, Ayu sudah keluar | `demo.jumpToDeadline(id, -1)` → refund 50:50 pro-rata, Ayu tanpa refund |
 | Komunitas Sepeda Pagi | Tercapai & disimpan | Leaderboard kelompok, misi baru dari tim tersimpan |
 
-Kontrol demo lain: `demo.timeTravel(hari, jam, menit)`, `demo.setTpAdapterDown(true)` (E5),
-`demo.grantPoints(user, pa, tp)`, `demo.audit()` (bukti integritas ledger), `demo.reset()`.
+Kontrol demo yang mengubah data (`demo_reset`, `demo_time_travel`, `demo_jump_to_deadline`,
+`demo_reset_clock`, `demo_set_tp_adapter`, `demo_grant_points`, `demo_race_last_slot`,
+`run_settlement_batch`) dikunci dari publishable key dan hanya bisa dijalankan dari SQL Editor,
+mis. `select demo_reset();` atau `select demo_time_travel(7, 0, 0);`. Fungsi baca (`demo_state`,
+`demo_list_users`, `get_audit`) tetap bisa dipanggil dari aplikasi.
 
 ## Tes
 
