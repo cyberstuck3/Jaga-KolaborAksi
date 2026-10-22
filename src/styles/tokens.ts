@@ -1,65 +1,59 @@
-// Design token dari 6 layar desain tim (design/figma-exports), bukan dari Beranda MyTelkomsel asli.
-// Didaftarkan ke Tailwind lewat tailwind.config.js → kelas seperti `bg-brand-primary`.
+// Design token diambil langsung dari file Figma "ppko" halaman "bcc" (frame Android Compact 1–3,
+// iPhone 16 1–2, POV DIUNDAH SLIDE 2, wrapped). Didaftarkan ke Tailwind lewat tailwind.config.js.
 
 export const color = {
   brand: {
-    /** Merah utama: baris peringkat, tombol UNDUH, teks MULAI BERGABUNG. */
+    /** Baris peringkat, pill skor, tombol UNDUH, strip atas. */
     primary: '#AF1227',
-    /** Merah badge "Daily Leaderboard". */
+    /** Badge "Daily Leaderboard". */
     bright: '#F30027',
-    /** Merah podium (atas → bawah gradien). */
-    podium: '#B41B2F',
-    podiumDark: '#7E0C1B',
+    /** Latar frame gabung tim & rekap. */
+    red: '#FF002C',
+    /** Teks tombol MULAI BERGABUNG. */
+    buttonText: '#B62B2B',
   },
   surface: {
-    /** Latar merah muda layar leaderboard & gabung tim. */
-    leaderboard: '#FC97A3',
+    /** Gradien latar leaderboard: atas → bawah. */
+    leaderboard: '#FF94A2',
+    leaderboardEnd: '#BB1329',
     /** Isi baris peringkat 4–10. */
     row: '#FF94A2',
-    /** Cahaya tengah di belakang podium / carousel. */
-    glow: '#F8BF95',
-    /** Bagian bawah latar leaderboard. */
-    leaderboardEnd: '#BC152B',
+    /** Cahaya radial di belakang podium / carousel. */
+    glow: '#FDD87F',
     card: '#FFFFFF',
   },
   join: {
-    /** Gradien layar gabung tim: merah muda → oranye → navy. */
+    /** Gradien layar gabung tim (stop 29% / 51% / 100%). */
     top: '#FE96A4',
-    mid: '#E85A3B',
-    bottom: '#101B49',
-  },
-  rekap: {
-    /** Gradien Rekap Aksiku: merah tua → ungu → magenta. */
-    top: '#AD0936',
-    mid: '#2D1746',
-    bottom: '#810E3C',
+    mid: '#F9002B',
+    bottom: '#001C4B',
   },
   accent: {
-    /** Koin poin (kuning). */
     coin: '#FDC84A',
     /** Cincin avatar podium. */
-    ring: '#FDE21F',
+    ring: '#FADF23',
     star: '#F7A843',
-    /** Ikon pohon. */
     tree: '#3BFF3B',
-    /** Ikon jabat tangan (Poin Aksi) di leaderboard. */
     handshake: '#FFE31E',
-    /** Navy: chip nominal, tombol BAGIKAN. */
+    /** Chip nominal, tombol BAGIKAN, pusat gradien rekap. */
     navy: '#001C4B',
   },
   product: {
-    /** Kartu "Informasi Produk". */
     card: '#FDD87F',
     text: '#6C321C',
     bar: '#9AC532',
   },
   ink: {
-    DEFAULT: '#3D3D3D',
-    muted: '#9A9A9A',
-    placeholder: '#D9D9D9',
+    /** Teks kartu rangkuman (hitam 70%). */
+    DEFAULT: 'rgba(0,0,0,0.7)',
+    placeholder: '#C2B8B8',
+    avatar: '#D9D9D9',
+    divider: '#D9D9D9',
   },
 } as const
 
 export const font = {
   sans: ['Poppins', 'system-ui', 'sans-serif'],
+  /** Teks "Good job" di Rekap Aksiku. */
+  display: ['Parkinsans', 'Poppins', 'sans-serif'],
 }

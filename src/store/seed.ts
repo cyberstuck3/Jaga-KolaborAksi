@@ -1,6 +1,9 @@
 // Data contoh dipakai bila Supabase belum dikonfigurasi (mis. deploy tanpa env),
 // supaya semua layar tetap bisa dibuka. Angka mengikuti mockup desain.
 import type { Leaderboard, LeaderboardRow, MissionDetail, Wallet } from '../api'
+import cat from '../assets/figma/avatar-cat.jpg'
+import duck from '../assets/figma/avatar-duck.jpg'
+import globe from '../assets/figma/avatar-globe.jpg'
 
 export const seedWallet: Wallet = { poin_aksi: 100, telkomsel_poin: 883, total: 983 }
 
@@ -29,14 +32,14 @@ export const seedLeaderboards = {
   TEAM_INTERNAL: board(
     'TEAM_INTERNAL',
     rows(
-      ['Markicob', 'Syududu', 'liyley', 'Mako mako', 'sugar honey tea', 'AYE-AYE', 'Chikooo', 'Green', 'rollerblade', 'INFJ'],
+      ['MARKICOB', 'SYUDUDU', 'liyley', 'Mako mako', 'sugar honey tea', 'AYE-AYE', 'Chikooo', 'Green', 'rollerblade', 'INFJ'],
       pts,
-      ['🦆', '🐱', '🌊', '🌱', '🍯', '🐒', '🐥', '🌿', '🛼', '🌙'],
+      [duck, cat, globe],
     ),
   ),
   INDIVIDUAL: board(
     'INDIVIDUAL',
-    rows(['Dahlia', 'Samudra', 'Rararara', 'Fadil F', 'Anhar', 'Bambang Anuar', 'Ghania', 'Rosetta', 'Tiffany', 'Paris'], pts),
+    rows(['Dahlia', 'SAMUDRA', 'RARARARA', 'Fadil F', 'ANHAR', 'Bambang Anuar', 'Ghania', 'ROSETTA', 'TIFFANY', 'Paris'], pts),
   ),
   GROUP: board(
     'GROUP',
@@ -61,9 +64,9 @@ export const seedMission: MissionDetail = {
   reserved_slots: 0,
   capacity: 10,
   members: [
-    { rank: 1, user_id: 'hanifa', nickname: 'Hanifa', avatar: '🐱', role: 'CREATOR', total_points: 10000, is_me: false },
-    { rank: 2, user_id: 'b', nickname: 'Bebek', avatar: '🦆', role: 'MEMBER', total_points: 8000, is_me: false },
-    { rank: 3, user_id: 'c', nickname: 'Laut', avatar: '🌊', role: 'MEMBER', total_points: 6000, is_me: false },
+    { rank: 1, user_id: 'hanifa', nickname: 'Hanifa', avatar: cat, role: 'CREATOR', total_points: 10000, is_me: false },
+    { rank: 2, user_id: 'b', nickname: 'Bebek', avatar: duck, role: 'MEMBER', total_points: 8000, is_me: false },
+    { rank: 3, user_id: 'c', nickname: 'Laut', avatar: globe, role: 'MEMBER', total_points: 6000, is_me: false },
   ],
   events: [],
   me: null,

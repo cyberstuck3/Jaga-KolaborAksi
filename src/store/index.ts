@@ -1,6 +1,7 @@
 // Store global (Zustand). Data diambil dari RPC Supabase; tanpa konfigurasi pakai seed.
 import { create } from 'zustand'
 import { api, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType } from '../api'
+import duck from '../assets/figma/avatar-duck.jpg'
 import { seedLeaderboards, seedWallet } from './seed'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
@@ -112,7 +113,7 @@ export const useMissionResult = create<{
       if (!isConfigured) {
         if (get().result?.missionId === missionId) return
         set({
-          result: { missionId, teamName: 'CACACA', poinBumi: 50000, poinSesama: 150, avatar: '🦆' },
+          result: { missionId, teamName: 'CACACA', poinBumi: 50000, poinSesama: 150, avatar: duck },
           status: 'ready',
         })
         return

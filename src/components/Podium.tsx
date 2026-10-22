@@ -1,5 +1,8 @@
+import podium from '../assets/figma/podium.svg'
+import shine from '../assets/figma/star-shine.svg'
+import star from '../assets/figma/star.svg'
+import { at } from './layout'
 import { Avatar } from './Avatar'
-import { StarIcon } from './icons'
 import { MetricPill, type MetricVariant, type Metrics } from './Metrics'
 
 export interface PodiumEntry {
@@ -9,44 +12,63 @@ export interface PodiumEntry {
   metrics: Metrics
 }
 
+// Koordinat dari Figma (Android Compact 1–3, "Group 5" + elemen di atasnya).
+const SLOT = {
+  1: { avatar: [171, 150, 71], star: [190.4, 205.6, 33.3, 31.9], shine: [208.3, 214.9, 10.2], col: 207 },
+  2: { avatar: [73, 182, 62], star: [88.3, 234.6, 33.3, 31.9], shine: [105.8, 243.9, 10.2], col: 104.5 },
+  3: { avatar: [281, 189, 52], star: [294.2, 228.6, 29.7, 28.5], shine: [309.8, 235.9, 11.2], col: 307.5 },
+} as const
+
 const LAYOUT = {
-  1: { order: 'order-2', avatar: 'size-[104px] text-5xl', block: 'h-[200px] -mt-12', top: 'pt-16', num: 'text-[88px]' },
-  2: { order: 'order-1', avatar: 'size-[84px] text-4xl', block: 'h-[176px] -mt-9', top: 'pt-14', num: 'text-[72px]' },
-  3: { order: 'order-3', avatar: 'size-[72px] text-3xl', block: 'h-[176px] -mt-8', top: 'pt-14', num: 'text-[64px]' },
+  /** Android Compact 3 (Jejak Aksi Timku). */
+  tim: { nameY: { 1: 320, 2: 329, 3: 330 } },
+  /** Android Compact 1 & 2. */
+  publik: { nameY: { 1: 320, 2: 332, 3: 333 } },
+}
+
+const PILL_POS = {
+  'pohon-poin': { 1: [159, 338], 2: [58, 350], 3: [264, 350] },
+  'poin-only': { 1: [164, 338], 2: [61, 351], 3: [270, 351] },
 } as const
 
 /**
- * Podium 3 teratas leaderboard (FR-70: urut poin DESC, seri → yang lebih dulu mencapai).
- * Mode metrik: `poin-only` (koin) atau `pohon-poin` (pohon | jabat tangan).
+ * Podium 3 teratas leaderboard (FR-70: poin DESC, seri → yang lebih dulu mencapai).
+ * Blok podium, cincin, dan angka 1–3 adalah SVG asli dari Figma; avatar, nama,
+ * dan skor ditumpuk di atasnya pada koordinat yang sama dengan desain.
  */
-export function Podium({ topThree, variant }: { topThree: PodiumEntry[]; variant: MetricVariant }) {
+export function Podium({
+  topThree,
+  variant,
+  layout,
+}: {
+  topThree: PodiumEntry[]
+  variant: MetricVariant
+  layout: 'tim' | 'publik'
+}) {
   return (
-    <div className="flex items-end justify-center px-2">
+    <>
+      <img src={podium} alt="" style={at(49, 146, 314, 265)} />
       {topThree.slice(0, 3).map((e) => {
-        const l = LAYOUT[e.rank as 1 | 2 | 3]
+        const rank = e.rank as 1 | 2 | 3
+        const s = SLOT[rank]
+        const [px, py] = PILL_POS[variant][rank]
         return (
-          <div key={e.rank} className={`flex w-1/3 flex-col items-center ${l.order} ${e.rank === 1 ? 'z-10 -mx-1' : ''}`}>
-            <div className="relative z-10">
-              <div className="rounded-full bg-accent-ring p-1 shadow-lg">
-                <div className="rounded-full bg-white p-0.5">
-                  <Avatar src={e.avatar} className={l.avatar} />
-                </div>
-              </div>
-              <StarIcon className="absolute -bottom-3 left-1/2 size-9 -translate-x-1/2" />
-            </div>
-            <div
-              className={`flex w-full flex-col items-center bg-gradient-to-b from-brand-podiumDark via-brand-podium to-brand-podium/0 ${l.block} ${l.top}`}
-              style={{ clipPath: 'polygon(0 10%, 50% 0, 100% 10%, 100% 100%, 0 100%)' }}
+          <div key={rank}>
+            <Avatar src={e.avatar} size={s.avatar[2]} style={at(s.avatar[0], s.avatar[1])} />
+            <img src={star} alt="" style={at(s.star[0], s.star[1], s.star[2], s.star[3])} />
+            <img src={shine} alt="" style={at(s.shine[0], s.shine[1], s.shine[2], 4.4)} />
+            <p
+              style={at(s.col - 50, LAYOUT[layout].nameY[rank], 100, 18, { fontSize: 12, lineHeight: '18px' })}
+              className="truncate text-center font-bold text-white"
             >
-              <span className={`font-extrabold leading-none text-white ${l.num}`}>{e.rank}</span>
-              <span className="mt-1 max-w-full truncate px-1 text-sm font-bold text-white">{e.name}</span>
-              <div className="mt-1">
-                <MetricPill metrics={e.metrics} variant={variant} size="sm" />
-              </div>
+              {e.name}
+            </p>
+            <div style={at(px, py)}>
+              <MetricPill metrics={e.metrics} variant={variant} size="podium" />
             </div>
           </div>
         )
       })}
-    </div>
+    </>
   )
 }

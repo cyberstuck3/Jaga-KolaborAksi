@@ -1,24 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, isConfigured, newIdempotencyKey, type DonationOptions, type Invite, type MissionDetail } from '../api'
+import glow from '../assets/figma/bg-2295-1034.webp'
+import wave from '../assets/figma/bg-2295-1051.webp'
+import carbon from '../assets/figma/carbon.png'
+import chevronLeft from '../assets/figma/chevron-left.svg'
+import chevronRight from '../assets/figma/chevron-right.svg'
+import productTree from '../assets/figma/product-tree.webp'
+import sprout from '../assets/figma/sprout.webp'
+import { Artboard } from '../components/Artboard'
+import { at, DROP } from '../components/layout'
 import { ButtonPrimary } from '../components/ButtonPrimary'
 import { Checkbox } from '../components/Checkbox'
 import { ChipNominal, type ChipState } from '../components/ChipNominal'
-import { ChevronIcon, SproutIllustration, TreeIllustration } from '../components/icons'
+import { BackButton, Footer, Pattern } from '../components/Chrome'
 import { InputPoin } from '../components/InputPoin'
-import { Screen } from '../components/Screen'
 import { SlotStack } from '../components/SlotStack'
 import { formatDesimal, formatPoin, KG_KARBON_PER_POHON } from '../lib/format'
 import { maxNominal, splitPoints, validateNominal } from '../lib/points'
 import { useMissionResult, useSession, useWallet } from '../store'
 import { seedMission, seedWallet } from '../store/seed'
 
+const W = 393
+const H = 852
 const QUICK = [50, 100, 500]
+const CHIP_X = [32, 134, 236]
 
 /**
- * Layar "Mulai Bergabung" dari tautan undangan (FR-30..34, FR-40..42).
- * Satu carousel 2 slide: visual kecambah dan kartu Informasi Produk.
+ * Layar "Mulai Bergabung" dari tautan undangan, sesuai frame Figma
+ * "iPhone 16 - 2" (slide 1) dan "POV DIUNDAH SLIDE 2" (slide 2, Informasi Produk).
  * Gabung = pesan slot atomik (FR-32, E1) lalu kontribusi pertama + consent (FR-30).
+ * Validasi nominal FR-11, FR-12, FR-31, FR-41.
  */
 export default function GabungTimScreen() {
   const { teamId: inviteCode = '' } = useParams()
@@ -109,13 +121,7 @@ export default function GabungTimScreen() {
         acceptTimeoutClause: acceptTimeout,
       })
       void reloadWallet(userId)
-      setResult({
-        missionId: res.mission.id,
-        teamName: res.mission.team.name,
-        poinBumi: res.receipt.amount,
-        poinSesama: 0,
-        avatar: mission.members.find((m) => m.is_me)?.avatar ?? null,
-      })
+      setResult({ missionId: res.mission.id, teamName: res.mission.team.name, poinBumi: res.receipt.amount, poinSesama: 0, avatar: null })
       // FR-50: target tercapai → rekap; selain itu ke halaman tim.
       navigate(res.mission.status === 'COMPLETED' ? `/rekap/${res.mission.id}` : `/tim/${res.mission.id}`)
     } catch (e) {
@@ -129,110 +135,133 @@ export default function GabungTimScreen() {
 
   const inviter = mission?.members.find((m) => m.role === 'CREATOR')?.nickname ?? 'Temanmu'
   const teamName = mission?.team.name.toUpperCase() ?? ''
+  const title = `TIM ${teamName}`
+  // Judul satu baris seperti desain (35 px untuk "TIM CACACA"); nama panjang diperkecil.
+  const titleSize = Math.min(35, 340 / (title.length * 0.68))
+  const info =
+    submitError ??
+    (!canJoin && invite ? invite.message : undefined) ??
+    (validation?.valid === false
+      ? validation.error
+      : split && `Terpotong: ${formatPoin(split.paPakai)} Poin Aksi + ${formatPoin(split.tpPakai)} Telkomsel Poin`)
 
   return (
-    <Screen background="bg-gradient-to-b from-join-top via-join-mid via-55% to-join-bottom">
-      {loadError && <p className="mx-6 mt-24 rounded-2xl bg-white/90 p-4 text-center text-sm text-ink">{loadError}</p>}
-      {!loadError && !mission && invite?.state !== 'NOT_FOUND' && <p className="mt-24 text-center text-white">Memuat…</p>}
-      {invite?.state === 'NOT_FOUND' && (
-        <p className="mx-6 mt-24 rounded-2xl bg-white/90 p-4 text-center text-sm text-ink">{invite.message}</p>
+    <Artboard width={W} height={H} pageBackground="#001C4B">
+      <div style={at(-12, 0, 418, H, { background: 'linear-gradient(180deg, #FE96A4 29%, #F9002B 51%, #001C4B 100%)' })} />
+      <Pattern x={-6} y={-42} opacity={0.15} />
+      <img src={glow} alt="" style={at(-389, 69, 1153, 559)} />
+      <img src={wave} alt="" style={at(-35, 414, 467, 74)} />
+
+      {(loadError || invite?.state === 'NOT_FOUND' || !mission) && (
+        <p style={at(40, 380, 313, 60, { fontSize: 13 })} className="text-center font-medium text-white">
+          {loadError ?? (invite?.state === 'NOT_FOUND' ? invite.message : 'Memuat…')}
+        </p>
       )}
 
       {mission && (
         <>
-          <section className="px-14 pt-24 text-white">
-            <h1 className="text-center text-[38px] font-extrabold leading-none">TIM {teamName}</h1>
-            <p className="mt-3 text-justify text-sm leading-snug">
-              {inviter} mengundangmu menghijaukan bumi. Bergabunglah bersama tim {teamName} dan tukarkan poinmu untuk
-              menjadi bagian dari perubahan sekarang!
-            </p>
-          </section>
+          <h1 style={at(0, 81, W, 53, { fontSize: titleSize, lineHeight: '52.5px' })} className="whitespace-nowrap text-center font-bold text-white">
+            {title}
+          </h1>
+          <p style={at(52, 128, 290, 60, { fontSize: 12, lineHeight: '15px', textAlignLast: 'left' })} className="text-justify font-medium text-white">
+            {inviter} mengundangmu menghijaukan bumi.
+            <br />
+            Bergabunglah bersama tim {teamName} dan tukarkan poinmu untuk menjadi bagian dari perubahan sekarang!
+          </p>
 
-          <section className="relative mt-4 flex h-64 items-center justify-center" aria-roledescription="carousel">
-            <button type="button" aria-label="Slide sebelumnya" onClick={() => setSlide((slide + 1) % 2)} className="absolute left-6">
-              <ChevronIcon dir="left" />
-            </button>
-            {slide === 0 ? <SproutIllustration className="w-56" /> : <ProductInfo mission={mission} />}
-            <button type="button" aria-label="Slide berikutnya" onClick={() => setSlide((slide + 1) % 2)} className="absolute right-6">
-              <ChevronIcon />
-            </button>
-          </section>
-          <div className="flex justify-center gap-1.5">
+          {slide === 0 ? (
+            <img src={sprout} alt="Kecambah" style={at(95, 229, 204, 219, { filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.25))' })} />
+          ) : (
+            <ProductInfo mission={mission} />
+          )}
+          <button type="button" aria-label="Slide sebelumnya" onClick={() => setSlide((slide + 1) % 2)} style={at(40, 285, 36, 44)} className="grid place-items-center">
+            <img src={chevronLeft} alt="" width={12.1} height={24.3} />
+          </button>
+          <button type="button" aria-label="Slide berikutnya" onClick={() => setSlide((slide + 1) % 2)} style={at(318, 285, 36, 44)} className="grid place-items-center">
+            <img src={chevronRight} alt="" width={12.1} height={24.3} />
+          </button>
+          {/* Indikator slide: batang 18×4 untuk slide aktif, titik 4×4 untuk lainnya. */}
+          <div style={at(0, 481, W, 4)} className="flex justify-center gap-[2px]">
             {[0, 1].map((i) => (
-              <span key={i} className={`h-1.5 rounded-full bg-white ${i === slide ? 'w-6' : 'w-1.5'}`} />
+              <span key={i} style={{ width: i === slide ? 18 : 4, height: 4, borderRadius: 2 }} className="bg-white" />
             ))}
           </div>
 
-          <div className="mt-5 flex justify-center px-10">
-            <SlotStack
-              count={mission.active_members}
-              avatars={mission.members.filter((m) => !m.is_me).map((m) => m.avatar)}
+          <div style={at(77, 498)}>
+            <SlotStack count={mission.active_members} avatars={mission.members.filter((m) => !m.is_me).map((m) => m.avatar)} />
+          </div>
+
+          <p style={at(32, 558, 312, 15, { fontSize: 12, lineHeight: '15px' })} className="font-bold text-white">
+            Masukkan Jumlah Poin
+          </p>
+          {QUICK.map((v, i) => (
+            <div key={v} style={at(CHIP_X[i], 580)}>
+              <ChipNominal
+                value={v}
+                state={chipState(v)}
+                title={options?.quick_amounts.find((q) => q.amount === v)?.reason ?? undefined}
+                onClick={() => changeNominal({ chip: chip === v ? null : v, custom: null })}
+              />
+            </div>
+          ))}
+          <div style={at(33, 609)}>
+            <InputPoin value={custom} invalid={validation?.valid === false} onChange={(v) => changeNominal({ chip: null, custom: v })} />
+          </div>
+          <p style={at(33, 650, 328, 12, { fontSize: 9, lineHeight: '12px' })} className="truncate text-white" aria-live="polite">
+            {info}
+          </p>
+
+          <div style={at(37, 664)}>
+            <Checkbox checked={acceptTnc} onChange={setAcceptTnc} label="Saya telah membaca dan menyetujui Syarat & Ketentuan yang berlaku" />
+          </div>
+          <div style={at(37, 692)}>
+            <Checkbox
+              checked={acceptTimeout}
+              onChange={setAcceptTimeout}
+              label="Saya setuju bila misi gagal dalam 4 bulan, 50% poin kembali & 50% dialihkan"
             />
           </div>
 
-          <section className="mt-6 px-8">
-            {!canJoin && invite && (
-              <p className="mb-4 rounded-2xl bg-white/90 p-3 text-center text-sm text-ink">{invite.message}</p>
-            )}
-            <h2 className="text-base font-bold text-white">Masukkan Jumlah Poin</h2>
-            <div className="mt-2 flex gap-3">
-              {QUICK.map((v) => (
-                <ChipNominal
-                  key={v}
-                  value={v}
-                  state={chipState(v)}
-                  title={options?.quick_amounts.find((q) => q.amount === v)?.reason ?? undefined}
-                  onClick={() => changeNominal({ chip: chip === v ? null : v, custom: null })}
-                />
-              ))}
-            </div>
-            <div className="mt-3">
-              <InputPoin value={custom} invalid={validation?.valid === false} onChange={(v) => changeNominal({ chip: null, custom: v })} />
-            </div>
-            <p className="mt-1.5 min-h-5 text-xs text-white" aria-live="polite">
-              {validation?.valid === false
-                ? validation.error
-                : split && `Terpotong: ${formatPoin(split.paPakai)} Poin Aksi + ${formatPoin(split.tpPakai)} Telkomsel Poin`}
-            </p>
-
-            <div className="mt-3 flex flex-col gap-3 pl-1">
-              <Checkbox checked={acceptTnc} onChange={setAcceptTnc} label="Saya telah membaca dan menyetujui Syarat & Ketentuan yang berlaku" />
-              <Checkbox
-                checked={acceptTimeout}
-                onChange={setAcceptTimeout}
-                label="Saya setuju bila misi tidak tercapai dalam 4 bulan, 50% poin saya dikembalikan dan 50% dialihkan ke Misi Kolektif Jaga Bumi"
-              />
-            </div>
-
-            {submitError && <p className="mt-4 rounded-2xl bg-white/90 p-3 text-center text-sm text-brand-primary">{submitError}</p>}
-
-            <ButtonPrimary className="mt-6" disabled={!ready} onClick={join}>
-              {submitting ? 'Memproses…' : 'Mulai Bergabung'}
-            </ButtonPrimary>
-          </section>
+          <ButtonPrimary style={at(33, 724)} disabled={!ready} onClick={join}>
+            {submitting ? 'Memproses…' : 'Mulai Bergabung'}
+          </ButtonPrimary>
         </>
       )}
-    </Screen>
+
+      <BackButton />
+      <Footer y={822} width={W} size={8} />
+    </Artboard>
   )
 }
 
-/** Slide 2: progres tim dan potensi reduksi karbon (target pohon × 19,5 kg). */
+/** Slide 2 ("Group 73"): progres tim dan potensi reduksi karbon (target pohon × 19,5 kg). */
 function ProductInfo({ mission }: { mission: MissionDetail }) {
   return (
-    <div className="flex h-60 w-[280px] items-center rounded-2xl border-4 border-white bg-product-card p-3 shadow-xl">
-      <TreeIllustration className="w-24 shrink-0" />
-      <div className="text-product-text">
-        <p className="text-sm font-bold">INFORMASI PRODUK</p>
-        <p className="text-[10px]">Tim {mission.team.name} mencapai progres</p>
-        <p className="text-5xl font-extrabold leading-tight">{mission.progress_pct}%</p>
-        <div className="h-4 rounded-full bg-product-text p-1">
-          <div className="h-full rounded-full bg-product-bar" style={{ width: `${mission.progress_pct}%` }} />
-        </div>
-        <p className="mt-2 text-[10px] italic leading-tight">
-          Berpotensi mereduksi {formatDesimal(mission.target_trees * KG_KARBON_PER_POHON)} Kg emisi karbon
-        </p>
-      </div>
-    </div>
+    <>
+      <div style={at(75, 233, 244, 185, { borderRadius: 9, border: '3px solid white', boxShadow: DROP })} className="bg-product-card" />
+      <img src={productTree} alt="" style={at(79, 201, 126, 213)} />
+      <p style={at(187, 262, 125, 11, { fontSize: 12, lineHeight: '10px' })} className="whitespace-nowrap font-bold text-product-text">
+        INFORMASI PRODUK
+      </p>
+      <p style={at(189, 273, 120, 15, { fontSize: 7, lineHeight: '15px' })} className="truncate font-semibold text-product-text">
+        Tim {mission.team.name} mencapai progres
+      </p>
+      <p
+        style={at(188, 278, 117, 72, { fontSize: 50, lineHeight: '75px', textShadow: '0 3px 4px rgba(0,0,0,0.25)' })}
+        className="text-center font-bold text-product-text"
+      >
+        {mission.progress_pct}%
+      </p>
+      <div style={at(188, 350, 117, 16, { borderRadius: 21, boxShadow: DROP })} className="bg-product-text" />
+      <div
+        style={at(193, 354, Math.max(8, (107 * mission.progress_pct) / 100), 8, { borderRadius: 21, boxShadow: 'inset 1px 1px 1px rgba(0,0,0,0.25)' })}
+        className="bg-product-bar"
+      />
+      <img src={carbon} alt="" style={at(189, 370, 29, 34)} />
+      <p style={at(220, 379, 92, 21, { fontSize: 7, lineHeight: '10px' })} className="font-semibold italic text-product-text">
+        Berpotensi mereduksi {formatDesimal(mission.target_trees * KG_KARBON_PER_POHON)} Kg emisi karbon
+      </p>
+    </>
   )
 }
 

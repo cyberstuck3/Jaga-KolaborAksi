@@ -1,8 +1,8 @@
 import { formatPoin } from '../lib/format'
 
 /**
- * Input nominal custom (FR-11, FR-12). Hanya menerima digit; ditampilkan
- * dengan titik ribuan PUEBI. `value` null berarti kosong.
+ * Input nominal custom (FR-11, FR-12), kotak putih 328×39 dengan placeholder
+ * "Nominal poin" 17 px #C2B8B8 seperti Figma. Hanya digit; tampil dengan titik ribuan.
  */
 export function InputPoin({
   value,
@@ -24,7 +24,8 @@ export function InputPoin({
         const digits = e.target.value.replace(/\D/g, '').slice(0, 9)
         onChange(digits ? Number(digits) : null)
       }}
-      className={`h-12 w-full bg-white px-4 text-lg text-ink outline-none placeholder:text-ink-muted ${invalid ? 'ring-2 ring-accent-coin' : ''}`}
+      style={{ width: 328, height: 39, paddingLeft: 12, fontSize: 17, boxShadow: invalid ? 'inset 0 0 0 2px #FDC84A' : undefined }}
+      className="block bg-white text-black outline-none placeholder:text-ink-placeholder"
     />
   )
 }
