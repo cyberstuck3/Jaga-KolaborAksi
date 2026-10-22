@@ -1,6 +1,6 @@
 // Store global (Zustand). Data diambil dari RPC Supabase; tanpa konfigurasi pakai seed.
 import { create } from 'zustand'
-import { api, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType } from '../api'
+import { api, demo, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType } from '../api'
 import duck from '../assets/figma/avatar-duck.jpg'
 import { seedLeaderboards, seedWallet } from './seed'
 
@@ -8,14 +8,20 @@ type Status = 'idle' | 'loading' | 'ready' | 'error'
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Terjadi kesalahan. Coba lagi.')
 
+/**
+ * Akun demo bawaan. Citra punya data untuk semua layar demo: anggota tim aktif
+ * (Tim Saya), anggota misi yang sudah tercapai (Rekap), dan masih bisa gabung tim lain.
+ */
+const DEFAULT_USER = 'citra'
+
 /** Akun demo aktif. Ganti lewat `?as=raka` di URL (prototipe tanpa login). */
 function initialUser() {
   const fromUrl = new URLSearchParams(window.location.search).get('as')
   try {
     if (fromUrl) localStorage.setItem('jaga.user', fromUrl)
-    return fromUrl ?? localStorage.getItem('jaga.user') ?? 'nadia'
+    return fromUrl ?? localStorage.getItem('jaga.user') ?? DEFAULT_USER
   } catch {
-    return fromUrl ?? 'nadia'
+    return fromUrl ?? DEFAULT_USER
   }
 }
 
@@ -132,6 +138,54 @@ export const useMissionResult = create<{
       })
     } catch (e) {
       set({ status: 'error', error: errorMessage(e) })
+    }
+  },
+}))
+
+export interface DemoTargets {
+  /** Undangan tim yang bisa digabung pengguna aktif. */
+  invite: { code: string; teamName: string; inviter: string } | null
+  /** Misi tercapai milik pengguna aktif, untuk Rekap Aksiku. */
+  rekapMissionId: string | null
+}
+
+/** Tujuan kartu Menu Demo, dipilih dari data Supabase sesuai akun aktif. */
+export const useDemoTargets = create<{
+  targets: DemoTargets | null
+  userId?: string
+  status: Status
+  load: (userId: string) => Promise<void>
+}>((set, get) => ({
+  targets: null,
+  status: 'idle',
+  async load(userId) {
+    if (get().userId === userId && get().status !== 'error') return
+    set({ status: 'loading', userId })
+    try {
+      if (!isConfigured) {
+        set({
+          targets: { invite: { code: 'JB-CACACA', teamName: 'CACACA', inviter: 'Hanifa' }, rekapMissionId: 'seed-cacaca' },
+          status: 'ready',
+        })
+        return
+      }
+      const [missions, mine] = await Promise.all([demo.missions(), api.myTeams(userId)])
+      let invite: DemoTargets['invite'] = null
+      // Utamakan sisa target terbesar supaya semua chip nominal aktif saat demo.
+      const active = missions
+        .filter((x) => x.status === 'ACTIVE')
+        .sort((a, b) => b.target_points - b.collected_points - (a.target_points - a.collected_points))
+      for (const m of active) {
+        const inv = await api.invite(userId, m.invite_code)
+        if (inv.state === 'CAN_JOIN' || inv.state === 'RESERVED') {
+          invite = { code: m.invite_code, teamName: m.team.name, inviter: m.initiator.nickname }
+          break
+        }
+      }
+      const done = mine.missions.find((m) => m.status === 'COMPLETED' && m.my_status === 'ACTIVE')
+      set({ targets: { invite, rekapMissionId: done?.id ?? null }, status: 'ready' })
+    } catch {
+      set({ status: 'error' })
     }
   },
 }))

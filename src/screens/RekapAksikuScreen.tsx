@@ -24,8 +24,9 @@ const GLASS = { background: 'rgba(255,255,255,0.1)', boxShadow: DROP }
  * Rekap Aksiku sesuai frame Figma "wrapped": ringkasan setelah target tim tercapai (FR-50).
  * Pohon & poin dari kontribusi pengguna di misi ini; reduksi karbon = pohon × 19,5 kg (konstanta MVP).
  */
-export default function RekapAksikuScreen() {
-  const { missionId = '' } = useParams()
+export default function RekapAksikuScreen({ missionId: fromProp }: { missionId?: string }) {
+  const params = useParams()
+  const missionId = fromProp ?? params.missionId ?? ''
   const userId = useSession((s) => s.userId)
   const { result, status, error, load } = useMissionResult()
 
@@ -143,7 +144,8 @@ function Line({ y, label, value }: { y: number; label: string; value: string }) 
       <p style={at(55, y, 230, 15, { fontSize: 15, lineHeight: '15px' })} className="text-ink">
         {label}
       </p>
-      <p style={at(294, y, 80, 15, { fontSize: 15, lineHeight: '15px' })} className="whitespace-nowrap text-ink">
+      {/* Kolom nilai selebar 63 px seperti desain ("1 Pohon"); nilai lebih panjang diperkecil. */}
+      <p style={at(294, y, 63, 15, { fontSize: Math.min(15, 63 / (value.length * 0.5)), lineHeight: '15px' })} className="whitespace-nowrap text-ink">
         {value}
       </p>
     </>

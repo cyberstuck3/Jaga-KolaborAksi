@@ -32,8 +32,9 @@ const CHIP_X = [32, 134, 236]
  * Gabung = pesan slot atomik (FR-32, E1) lalu kontribusi pertama + consent (FR-30).
  * Validasi nominal FR-11, FR-12, FR-31, FR-41.
  */
-export default function GabungTimScreen() {
-  const { teamId: inviteCode = '' } = useParams()
+export default function GabungTimScreen({ inviteCode: fromProp }: { inviteCode?: string }) {
+  const { teamId = '' } = useParams()
+  const inviteCode = fromProp ?? teamId
   const navigate = useNavigate()
   const userId = useSession((s) => s.userId)
   const setResult = useMissionResult((s) => s.set)

@@ -233,6 +233,16 @@ export interface Notification {
   read_at: string | null
 }
 
+export interface DemoMission {
+  id: string
+  invite_code: string
+  status: MissionStatus
+  target_points: number
+  collected_points: number
+  team: { name: string }
+  initiator: { nickname: string }
+}
+
 export interface DemoState {
   now: string
   real_now: string

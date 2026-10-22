@@ -193,6 +193,15 @@ export const demo = {
       { p_mission: missionId, p_user_a: userA, p_user_b: userB },
     ),
   audit: () => call<T.Audit>('get_audit'),
+  /** Semua misi + nama tim & pemrakarsa (baca tabel langsung; RLS mengizinkan select). */
+  async missions() {
+    const { data, error } = await supabase
+      .from('missions')
+      .select('id, invite_code, status, target_points, collected_points, team:teams(name), initiator:app_users!missions_initiator_user_id_fkey(nickname)')
+      .order('created_at', { ascending: false })
+    if (error) throw new ApiError('NOT_FOUND', error.message, {})
+    return data as unknown as T.DemoMission[]
+  },
 }
 
 /** Halaman tim real-time (pengganti WS /v1/missions/{id}/stream): panggil onChange lalu muat ulang api.mission. */
