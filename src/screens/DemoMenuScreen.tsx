@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import shotBeranda from '../assets/demo/beranda.webp'
 import shotMandiri from '../assets/demo/donasi-mandiri.webp'
 import shotTim from '../assets/demo/donasi-tim.webp'
@@ -10,9 +10,12 @@ import shotNotif from '../assets/demo/notifikasi.webp'
 import shotProgress from '../assets/demo/progress.webp'
 import shotRekap from '../assets/demo/rekap.webp'
 import sprout from '../assets/figma/sprout.webp'
-import { isConfigured } from '../api'
+import { usesSupabase } from '../api'
 import { useDemoTargets, useSession } from '../store'
 import { notifPath } from '../lib/notif'
+import { LiveDemoIntro } from './LiveDemoScreen'
+import { ScenarioChooser } from '../tour/ScenarioChooser'
+import { useTour } from '../tour/store'
 
 const REPO_URL = 'https://github.com/cyberstuck3/Jaga-KolaborAksi'
 /** PRD belum ada di repo; set VITE_PRD_URL ke tautan PDF yang bisa dibuka juri. */
@@ -20,12 +23,14 @@ const PRD_URL = import.meta.env.VITE_PRD_URL || `${REPO_URL}/blob/main/docs/PRD.
 const BUILD_DATE = import.meta.env.VITE_BUILD_DATE as string | undefined
 
 /**
- * Menu Demo (landing `/`): navigasi prototipe untuk juri, BUKAN bagian produk final.
- * Tujuan kartu Gabung Tim & Rekap dipilih dari data Supabase sesuai akun demo aktif.
+ * Menu Demo (landing `/`): navigasi prototipe untuk juri, BUKAN bagian produk final. Pintu utama
+ * adalah Live Demo (4 skenario end-to-end berpemandu); di bawahnya layar bisa dibuka satu per satu.
  */
 export default function DemoMenuScreen() {
+  const navigate = useNavigate()
   const userId = useSession((s) => s.userId)
   const { targets, load } = useDemoTargets()
+  const { active: touring, scenario, index: tourIndex, start: startTour, goTo } = useTour()
 
   useEffect(() => {
     void load(userId)
@@ -47,18 +52,18 @@ export default function DemoMenuScreen() {
     { to: '/progress', title: 'Progress Report', subtitle: 'Progres misi tim & donasi individu', image: shotProgress },
     { to: '/rekap', title: 'Rekap Aksiku', subtitle: 'Rangkuman dampak setelah target tim tercapai', image: shotRekap },
   ]
-  const senyuman = isConfigured ? ' (pratinjau)' : ''
+  const pratinjau = usesSupabase() ? ' · pratinjau' : ''
   const notifs = [
-    { to: notifPath('donasi', { poin: 10000 }), label: 'Telah donasi (individu)' },
-    { to: notifPath('target-individu', { pohon: 1 }), label: 'Target individu Jaga Bumi' },
-    { to: notifPath('target-tim', { mission: targets?.rekapMissionId ?? undefined }), label: 'Target tim Jaga Bumi' },
-    { to: notifPath('target-individu', { program: 'senyuman', poin: 2350 }), label: `Target individu Sambungkan Senyuman${senyuman}` },
-    { to: notifPath('target-tim', { program: 'senyuman', poin: 2350, tim: invite?.teamName ?? 'CACACA' }), label: `Target tim Sambungkan Senyuman${senyuman}` },
-    { to: notifPath('tim-terbentuk', { mission: invite?.missionId }), label: 'Tim terbentuk + tautan undangan' },
-    { to: notifPath('gabung-tim', { mission: invite?.missionId }), label: 'Berhasil gabung tim' },
-    { to: notifPath('tim-penuh', { tim: invite?.teamName ?? 'CACACA' }), label: 'Tim sudah penuh' },
-    { to: '/beranda?kuota=non-rollover', label: 'Tukar sisa kuota (non-rollover)' },
-    { to: '/beranda?kuota=rollover', label: 'Tukar sisa kuota (rollover)' },
+    { to: notifPath('donasi', { poin: 10000 }), label: 'Telah donasi', note: 'Donasi individu Jaga Bumi' },
+    { to: notifPath('target-individu', { pohon: 1 }), label: 'Target individu tercapai', note: 'Jaga Bumi' },
+    { to: notifPath('target-tim', { mission: targets?.rekapMissionId ?? undefined }), label: 'Target tim tercapai', note: 'Jaga Bumi' },
+    { to: notifPath('target-individu', { program: 'senyuman', poin: 2350 }), label: 'Target individu tercapai', note: `Sambungkan Senyuman${pratinjau}` },
+    { to: notifPath('target-tim', { program: 'senyuman', poin: 2350, tim: invite?.teamName ?? 'CACACA' }), label: 'Target tim tercapai', note: `Sambungkan Senyuman${pratinjau}` },
+    { to: notifPath('tim-terbentuk', { mission: invite?.missionId }), label: 'Tim terbentuk', note: 'Dengan tautan undangan' },
+    { to: notifPath('gabung-tim', { mission: invite?.missionId }), label: 'Berhasil gabung tim', note: 'Sisi teman yang diundang' },
+    { to: notifPath('tim-penuh', { tim: invite?.teamName ?? 'CACACA' }), label: 'Tim sudah penuh', note: 'Pengguna ke-11' },
+    { to: '/beranda?kuota=non-rollover', label: 'Tukar sisa kuota', note: 'Non-rollover → Poin Aksi' },
+    { to: '/beranda?kuota=rollover', label: 'Tukar sisa kuota', note: 'Rollover → Telkomsel Poin' },
   ]
 
   return (
@@ -74,11 +79,21 @@ export default function DemoMenuScreen() {
           </div>
         </header>
 
-        <p className="mt-4 rounded-xl border border-[#F3D98B] bg-[#FFF6D6] px-3 py-2 text-xs leading-relaxed text-[#6B4E00]">
-          Prototype dalam pengembangan. 8 layar utama, 8 notifikasi, dan sheet konversi kuota siap.
-        </p>
+        <section className="mt-5 rounded-3xl bg-white p-5 shadow-[0_10px_30px_rgba(175,18,39,0.15)]">
+          <LiveDemoIntro />
+          <div className="mt-4">
+            <ScenarioChooser current={touring ? scenario : undefined} onPick={(s) => startTour(s, navigate)} />
+          </div>
+          {touring && (
+            <button type="button" onClick={() => goTo(tourIndex, navigate)} className="mt-3 rounded-xl border border-[#F2D3D8] px-4 py-2.5 text-sm font-semibold">
+              Lanjutkan Live Demo yang sedang berjalan
+            </button>
+          )}
+        </section>
 
-        <nav className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <h2 className="mt-8 text-base font-bold">Jelajahi layar satu per satu</h2>
+        <p className="text-xs text-[#7A5A5F]">{touring ? 'Memakai data simulasi Live Demo yang sedang berjalan.' : usesSupabase() ? `Memakai data Supabase akun demo ${userId}.` : 'Memakai data contoh.'}</p>
+        <nav className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {cards.map((c) => (
             <Link
               key={c.to}
@@ -103,14 +118,17 @@ export default function DemoMenuScreen() {
               <p className="text-xs text-[#7A5A5F]">Muncul otomatis di alur donasi; bisa dibuka langsung di sini.</p>
             </div>
           </div>
-          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="mt-3 grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2">
             {notifs.map((n) => (
-              <li key={n.label}>
+              <li key={n.to}>
                 <Link
                   to={n.to}
-                  className="flex items-center justify-between rounded-xl border border-[#F2D3D8] bg-white px-3 py-2.5 text-sm font-medium shadow-sm active:scale-[0.99]"
+                  className="flex h-full items-center gap-3 rounded-xl border border-[#F2D3D8] bg-white px-3 py-2.5 shadow-sm active:scale-[0.99]"
                 >
-                  {n.label}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{n.label}</span>
+                    <span className="block truncate text-xs text-[#7A5A5F]">{n.note}</span>
+                  </span>
                   <span aria-hidden className="text-brand-primary">›</span>
                 </Link>
               </li>

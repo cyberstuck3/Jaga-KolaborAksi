@@ -10,6 +10,7 @@ import { LeaderboardRow } from '../components/LeaderboardRow'
 import type { MetricVariant } from '../components/Metrics'
 import { Podium } from '../components/Podium'
 import { formatPoin } from '../lib/format'
+import { isSenyuman } from '../lib/programs'
 import { shareOrCopy } from '../lib/share'
 import { useLeaderboard, useSession } from '../store'
 
@@ -77,6 +78,8 @@ export default function LeaderboardScreen() {
   }, [load, tab.type, userId, period])
 
   const current = data[tab.type]
+  // Tim Sambungkan Senyuman: kolom pohon tidak relevan, tampilkan poin saja.
+  const variant: MetricVariant = tab.type === 'TEAM_INTERNAL' && isSenyuman(current?.program) ? 'poin-only' : tab.variant
   const rows = current?.board.rows ?? []
   const me = current?.board.me
   const meHidden = !!me && !rows.some((r) => r.id === me.id)
@@ -128,7 +131,7 @@ export default function LeaderboardScreen() {
           <img src={glow} alt="" style={at(-155, 26, 723, 438)} />
           {rows.length > 0 && (
             <Podium
-              variant={tab.variant}
+              variant={variant}
               layout={tab.frame}
               topThree={rows.slice(0, 3).map((r) => ({
                 rank: r.rank,
@@ -178,7 +181,7 @@ export default function LeaderboardScreen() {
           <div style={{ position: 'relative', height: listRows.length * ROW_PITCH + 4 }}>
             {listRows.map((r, i) => (
               <div key={r.id} style={at(24, 9 + ROW_PITCH * i, 332, 40, { transform: `scale(${ROW_SCALE})`, transformOrigin: '0 0' })}>
-                <LeaderboardRow rank={r.rank} name={r.display_name} metrics={{ poin: r.points }} variant={tab.variant} highlight={r.is_me} />
+                <LeaderboardRow rank={r.rank} name={r.display_name} metrics={{ poin: r.points }} variant={variant} highlight={r.is_me} />
               </div>
             ))}
           </div>

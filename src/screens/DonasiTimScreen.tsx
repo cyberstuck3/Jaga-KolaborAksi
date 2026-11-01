@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { api, isConfigured, newIdempotencyKey } from '../api'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { api, hasBackend, newIdempotencyKey } from '../api'
+import { sandbox } from '../api/sandbox'
 import iconShoes from '../assets/bcc/icon-shoes.png'
 import iconTree from '../assets/bcc/icon-tree.png'
 import header from '../assets/bcc/tim-header.webp'
@@ -11,7 +12,7 @@ import { FormBackground, FormInfo, GreyCheckbox, GreyFooter, Note, PaketCard, Pr
 import { at } from '../components/layout'
 import { formatPoin } from '../lib/format'
 import { validateNominal } from '../lib/points'
-import { MIN_NOMINAL_BUAT_TIM, PAKET_BUMI, PAKET_SENYUMAN, SENYUMAN_TERSEDIA, type Program } from '../lib/programs'
+import { MIN_NOMINAL_BUAT_TIM, PAKET_BUMI, PAKET_SENYUMAN, PROGRAM_CODE, senyumanTersedia, TARGET_TIM_SENYUMAN, type Program } from '../lib/programs'
 import { useSession, useWallet } from '../store'
 import { notifPath } from '../lib/notif'
 
@@ -27,11 +28,15 @@ const INPUT = 'block border-[1.5px] border-donasi-border bg-white px-3 text-blac
  */
 export default function DonasiTimScreen() {
   const navigate = useNavigate()
+  const [q] = useSearchParams()
   const userId = useSession((s) => s.userId)
   const { poinAksi, telkomselPoin, load: loadWallet } = useWallet()
 
   const [teamName, setTeamName] = useState('')
-  const [program, setProgram] = useState<Program>('bumi')
+  // Live Demo: ikuti program skenario yang dipilih juri.
+  const [program, setProgram] = useState<Program>(() =>
+    senyumanTersedia() && (q.get('program') === 'senyuman' || (sandbox.active() && sandbox.tourProgram() === 'SAMBUNGKAN_SENYUMAN')) ? 'senyuman' : 'bumi',
+  )
   const [target, setTarget] = useState<number>(PAKET_BUMI[0].poin)
   const [nominal, setNominal] = useState<number | null>(null)
   const [acceptTnc, setAcceptTnc] = useState(false)
@@ -46,7 +51,7 @@ export default function DonasiTimScreen() {
 
   const senyuman = program === 'senyuman'
   const saldo = poinAksi + telkomselPoin
-  const targetPoin = senyuman ? PAKET_SENYUMAN.poin : target
+  const targetPoin = senyuman ? TARGET_TIM_SENYUMAN : target
   const nameOk = teamName.trim().length >= 3
   const validation = nominal === null ? null : validateNominal(nominal, Math.min(saldo, targetPoin), MIN_NOMINAL_BUAT_TIM)
   // TODO(design): mockup hanya ada 1 checkbox, PRD FR-20 wajib 2
@@ -64,15 +69,16 @@ export default function DonasiTimScreen() {
     setSubmitting(true)
     setError(undefined)
     try {
-      if (!isConfigured || senyuman) {
-        // Tanpa Supabase (atau program sosial yang belum ada di backend) alur hanya disimulasikan.
+      if (!hasBackend()) {
+        // Tanpa backend (data contoh) alur hanya disimulasikan.
         navigate(notifPath('tim-terbentuk', { tim: teamName.trim() }))
         return
       }
       const res = await api.createTeam({
         userId,
         teamName: teamName.trim(),
-        targetPoints: target,
+        program: PROGRAM_CODE[program],
+        targetPoints: targetPoin,
         amount: nominal,
         idempotencyKey: idemKey.current,
         acceptTnc,
@@ -90,7 +96,9 @@ export default function DonasiTimScreen() {
   const info =
     error ??
     (!nameOk && teamName ? 'Nama tim minimal 3 karakter.' : undefined) ??
-    (validation?.valid === false ? validation.error : `Target misi ${formatPoin(targetPoin)} poin · saldo ${formatPoin(saldo)} poin`)
+    (validation?.valid === false
+      ? validation.error
+      : `Target misi ${senyuman ? `${TARGET_TIM_SENYUMAN / PAKET_SENYUMAN.poin} pasang sepatu` : formatPoin(targetPoin) + ' poin'} · saldo ${formatPoin(saldo)} poin`)
 
   return (
     <Artboard width={W} height={H} pageBackground="#FFFFFF">
@@ -113,10 +121,10 @@ export default function DonasiTimScreen() {
         x={202}
         y={480}
         label="Sambungkan Senyuman"
-        state={!SENYUMAN_TERSEDIA ? 'disabled' : senyuman ? 'selected' : 'idle'}
+        state={!senyumanTersedia() ? 'disabled' : senyuman ? 'selected' : 'idle'}
         onClick={() => change(() => setProgram('senyuman'))}
       />
-      {!SENYUMAN_TERSEDIA && (
+      {!senyumanTersedia() && (
         <Note x={202} y={520} w={152}>
           *Program tidak tersedia saat ini
         </Note>

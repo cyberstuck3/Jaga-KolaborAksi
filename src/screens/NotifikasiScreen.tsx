@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, isConfigured, type MissionDetail } from '../api'
+import { api, hasBackend, type MissionDetail } from '../api'
 import heroBumiIndividu from '../assets/bcc/hero-bumi-individu.webp'
 import heroBumiTim from '../assets/bcc/hero-bumi-tim.webp'
 import heroSenyumIndividu from '../assets/bcc/hero-senyum-individu.webp'
@@ -14,6 +14,7 @@ import { at } from '../components/layout'
 import { NotifFrame, type NotifAction } from '../components/NotifFrame'
 import { formatDesimal, formatPohon, formatPoin, KG_KARBON_PER_POHON } from '../lib/format'
 import type { NotifKind } from '../lib/notif'
+import { isSenyuman } from '../lib/programs'
 import { inviteUrl, shareOrCopy } from '../lib/share'
 import { useMyProfile, useSession } from '../store'
 import { seedMission } from '../store/seed'
@@ -26,7 +27,7 @@ const LIHAT_DONASI = 'Lihat donasi lainnya'
 function useMission(missionId: string | null) {
   const userId = useSession((s) => s.userId)
   const [mission, setMission] = useState<MissionDetail | null>(null)
-  const useSeed = !missionId || !isConfigured
+  const useSeed = !missionId || !hasBackend()
   useEffect(() => {
     if (useSeed || !missionId) return
     let cancelled = false
@@ -50,7 +51,7 @@ export default function NotifikasiScreen() {
   const [copied, setCopied] = useState(false)
 
   const name = (profile?.nickname ?? '').toUpperCase()
-  const senyuman = q.get('program') === 'senyuman'
+  const senyuman = q.get('program') === 'senyuman' || (!!q.get('mission') && isSenyuman(mission?.program))
   const poin = Number(q.get('poin') ?? 0)
   const team = (q.get('tim') ?? mission?.team.name ?? '').toUpperCase()
 
@@ -118,7 +119,7 @@ export default function NotifikasiScreen() {
           body={
             senyuman ? (
               <>
-                Timmu telah berhasil mendonasikan <b>{formatPoin(poin)} poin</b> untuk program Sambungkan Senyuman.
+                Timmu telah berhasil mendonasikan <b>{formatPoin(poin || (mission?.collected_points ?? 0))} poin</b> untuk program Sambungkan Senyuman.
               </>
             ) : (
               `Aksi nyata timmu menghadirkan ${formatDesimal(pohon)} pohon baru dan mengurangi emisi karbon sebesar ${formatDesimal(pohon * KG_KARBON_PER_POHON)} kg.`
@@ -126,8 +127,15 @@ export default function NotifikasiScreen() {
           }
           actions={[{ area: BTN_WHITE, label: LIHAT_DONASI, to: '/donasi' }]}
           // FR-50: setelah target tim tercapai, tutup notifikasi → Rekap Aksiku.
-          closeTo={missionId && !senyuman ? `/rekap/${missionId}` : '/donasi'}
-          onShare={() => void shareOrCopy('Jaga Bumi', `Tim ${team} menghadirkan ${formatDesimal(pohon)} pohon baru lewat Jaga Bumi MyTelkomsel!`)}
+          closeTo={missionId ? `/rekap/${missionId}` : '/donasi'}
+          onShare={() =>
+            void shareOrCopy(
+              senyuman ? 'Sambungkan Senyuman' : 'Jaga Bumi',
+              senyuman
+                ? `Tim ${team} berhasil mendonasikan ${formatPoin(poin || (mission?.collected_points ?? 0))} poin untuk Sambungkan Senyuman di MyTelkomsel!`
+                : `Tim ${team} menghadirkan ${formatDesimal(pohon)} pohon baru lewat Jaga Bumi MyTelkomsel!`,
+            )
+          }
         >
           <TeamPill x={77} y={495} avatars={avatars} others={others} theme={senyuman ? 'senyuman' : 'bumi'} />
         </NotifFrame>
@@ -183,7 +191,7 @@ export default function NotifikasiScreen() {
           variant="card"
           title={['CONGRATULATION', name]}
           bodyY={554}
-          body={`Kamu telah bergabung bersama Tim ${team}. Mari kumpulkan Poin Aksi bersama timmu dan wujudkan penanaman pohon pertama!`}
+          body={`Kamu telah bergabung bersama Tim ${team}. Mari kumpulkan Poin Aksi bersama timmu dan ${senyuman ? 'hadirkan senyuman untuk anak pedalaman!' : 'wujudkan penanaman pohon pertama!'}`}
           actions={[{ area: BTN_RED, label: `LIHAT LEADERBOARD TIM ${team}`, render: true, to: '/leaderboard' }]}
           closeTo="/leaderboard"
         />

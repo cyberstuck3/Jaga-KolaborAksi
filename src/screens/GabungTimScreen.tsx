@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { api, ApiError, isConfigured, newIdempotencyKey, type DonationOptions, type Invite, type MissionDetail } from '../api'
+import { api, ApiError, hasBackend, newIdempotencyKey, type DonationOptions, type Invite, type MissionDetail } from '../api'
 import glow from '../assets/figma/bg-2295-1034.webp'
 import wave from '../assets/figma/bg-2295-1051.webp'
 import carbon from '../assets/figma/carbon.png'
@@ -8,6 +8,7 @@ import chevronLeft from '../assets/figma/chevron-left.svg'
 import chevronRight from '../assets/figma/chevron-right.svg'
 import productTree from '../assets/figma/product-tree.webp'
 import sprout from '../assets/figma/sprout.webp'
+import sun from '../assets/bcc/sun.png'
 import { Artboard } from '../components/Artboard'
 import { at, DROP } from '../components/layout'
 import { ButtonPrimary } from '../components/ButtonPrimary'
@@ -18,6 +19,7 @@ import { InputPoin } from '../components/InputPoin'
 import { SlotStack } from '../components/SlotStack'
 import { formatDesimal, formatPoin, KG_KARBON_PER_POHON } from '../lib/format'
 import { maxNominal, splitPoints, validateNominal } from '../lib/points'
+import { isSenyuman, PAKET_SENYUMAN } from '../lib/programs'
 import { useMissionResult, useSession, useWallet } from '../store'
 import { seedMission, seedWallet } from '../store/seed'
 import { notifPath } from '../lib/notif'
@@ -57,7 +59,7 @@ export default function GabungTimScreen({ inviteCode: fromProp }: { inviteCode?:
   useEffect(() => {
     let cancelled = false
     async function load() {
-      if (!isConfigured) {
+      if (!hasBackend()) {
         setInvite({ state: 'CAN_JOIN', message: '', mission: seedMission, options: seedOptions(seedMission) })
         setMission(seedMission)
         return
@@ -105,7 +107,7 @@ export default function GabungTimScreen({ inviteCode: fromProp }: { inviteCode?:
     setSubmitting(true)
     setSubmitError(undefined)
     try {
-      if (!isConfigured) {
+      if (!hasBackend()) {
         setResult({ missionId: mission.id, teamName: mission.team.name, poinBumi: nominal, poinSesama: 0, avatar: null })
         navigate(notifPath('gabung-tim'))
         return
@@ -174,13 +176,17 @@ export default function GabungTimScreen({ inviteCode: fromProp }: { inviteCode?:
             {title}
           </h1>
           <p style={at(52, 128, 290, 60, { fontSize: 12, lineHeight: '15px', textAlignLast: 'left' })} className="text-justify font-medium text-white">
-            {inviter} mengundangmu menghijaukan bumi.
+            {inviter} mengundangmu {isSenyuman(mission.program) ? 'menyambungkan senyuman anak pedalaman' : 'menghijaukan bumi'}.
             <br />
             Bergabunglah bersama tim {teamName} dan tukarkan poinmu untuk menjadi bagian dari perubahan sekarang!
           </p>
 
           {slide === 0 ? (
-            <img src={sprout} alt="Kecambah" style={at(95, 229, 204, 219, { filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.25))' })} />
+            isSenyuman(mission.program) ? (
+              <img src={sun} alt="Maskot Sambungkan Senyuman" style={at(113, 236, 168, 196, { filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.25))' })} />
+            ) : (
+              <img src={sprout} alt="Kecambah" style={at(95, 229, 204, 219, { filter: 'drop-shadow(0 4px 4px rgba(0,0,0,0.25))' })} />
+            )
           ) : (
             <ProductInfo mission={mission} />
           )}
@@ -244,12 +250,16 @@ export default function GabungTimScreen({ inviteCode: fromProp }: { inviteCode?:
   )
 }
 
-/** Slide 2 ("Group 73"): progres tim dan potensi reduksi karbon (target pohon × 19,5 kg). */
+/**
+ * Slide 2 ("Group 73"): progres tim dan dampaknya. Jaga Bumi: potensi reduksi karbon (target pohon
+ * × 19,5 kg). Sambungkan Senyuman (tanpa desain khusus): maskot matahari dan jumlah sepatu.
+ */
 function ProductInfo({ mission }: { mission: MissionDetail }) {
+  const senyuman = isSenyuman(mission.program)
   return (
     <>
       <div style={at(75, 233, 244, 185, { borderRadius: 9, border: '3px solid white', boxShadow: DROP })} className="bg-product-card" />
-      <img src={productTree} alt="" style={at(79, 201, 126, 213)} />
+      {senyuman ? <img src={sun} alt="" style={at(80, 262, 104, 122)} /> : <img src={productTree} alt="" style={at(79, 201, 126, 213)} />}
       <p style={at(187, 262, 125, 11, { fontSize: 12, lineHeight: '10px' })} className="whitespace-nowrap font-bold text-product-text">
         INFORMASI PRODUK
       </p>
@@ -267,10 +277,18 @@ function ProductInfo({ mission }: { mission: MissionDetail }) {
         style={at(193, 354, Math.max(8, (107 * mission.progress_pct) / 100), 8, { borderRadius: 21, boxShadow: 'inset 1px 1px 1px rgba(0,0,0,0.25)' })}
         className="bg-product-bar"
       />
-      <img src={carbon} alt="" style={at(189, 370, 29, 34)} />
-      <p style={at(220, 379, 92, 21, { fontSize: 7, lineHeight: '10px' })} className="font-semibold italic text-product-text">
-        Berpotensi mereduksi {formatDesimal(mission.target_trees * KG_KARBON_PER_POHON)} Kg emisi karbon
-      </p>
+      {senyuman ? (
+        <p style={at(189, 375, 120, 21, { fontSize: 7, lineHeight: '10px' })} className="font-semibold italic text-product-text">
+          Setara {formatPoin(mission.target_points / PAKET_SENYUMAN.poin)} pasang sepatu untuk anak pedalaman
+        </p>
+      ) : (
+        <>
+          <img src={carbon} alt="" style={at(189, 370, 29, 34)} />
+          <p style={at(220, 379, 92, 21, { fontSize: 7, lineHeight: '10px' })} className="font-semibold italic text-product-text">
+            Berpotensi mereduksi {formatDesimal(mission.target_trees * KG_KARBON_PER_POHON)} Kg emisi karbon
+          </p>
+        </>
+      )}
     </>
   )
 }

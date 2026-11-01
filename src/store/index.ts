@@ -1,7 +1,7 @@
 // Store global (Zustand). Data diambil dari RPC Supabase; tanpa konfigurasi pakai seed.
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { api, demo, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType, type Tier } from '../api'
+import { api, demo, hasBackend, type Leaderboard, type LeaderboardPeriod, type LeaderboardType, type ProgramCode, type Tier } from '../api'
 import { seedLeaderboards, seedProfile, seedRekap, seedWallet } from './seed'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
@@ -40,7 +40,7 @@ export const useWallet = create<{
   async load(userId) {
     set({ status: 'loading' })
     try {
-      const w = isConfigured ? await api.wallet(userId) : seedWallet
+      const w = hasBackend() ? await api.wallet(userId) : seedWallet
       set({ poinAksi: w.poin_aksi, telkomselPoin: w.telkomsel_poin, status: 'ready' })
     } catch {
       set({ status: 'error' })
@@ -68,7 +68,7 @@ export const useProfile = create<{
     if (get().userId === userId && get().profile) return
     set({ userId })
     try {
-      if (!isConfigured) {
+      if (!hasBackend()) {
         set({ profile: seedProfile })
         return
       }
@@ -94,6 +94,8 @@ export interface LeaderboardData {
   board: Leaderboard
   /** Nama tim untuk tab Tim Saya. */
   teamName?: string
+  /** Program misi tab Tim Saya. */
+  program?: ProgramCode
 }
 
 /** FR-70..73: tiga jenis leaderboard, periode bisa diatur. */
@@ -109,7 +111,7 @@ export const useLeaderboard = create<{
     set({ status: 'loading', error: undefined })
     try {
       let result: LeaderboardData
-      if (!isConfigured) {
+      if (!hasBackend()) {
         result = { board: seedLeaderboards[type], teamName: type === 'TEAM_INTERNAL' ? 'CACACA' : undefined }
       } else if (type === 'TEAM_INTERNAL') {
         // Leaderboard internal butuh misi: ambil misi aktif (atau tercapai) terbaru milik pengguna.
@@ -123,6 +125,7 @@ export const useLeaderboard = create<{
         result = {
           board: await api.leaderboard(type, userId, { missionId: mine.id, period, limit: 30 }),
           teamName: mine.team.name,
+          program: mine.program,
         }
       } else {
         result = { board: await api.leaderboard(type, userId, { period, limit: 30 }) }
@@ -137,7 +140,7 @@ export const useLeaderboard = create<{
 export interface MissionResult {
   missionId: string
   teamName: string
-  /** Poin pengguna untuk Jaga Bumi di misi ini. */
+  /** Total poin donasi Jaga Bumi pengguna. */
   poinBumi: number
   /** Poin program sosial (Berdampak untuk sesama); belum ada di backend MVP. */
   poinSesama: number
@@ -169,21 +172,23 @@ export const useMissionResult = create<{
   async load(missionId, userId) {
     set({ status: get().result?.missionId === missionId ? 'ready' : 'loading', error: undefined })
     try {
-      if (!isConfigured) {
+      if (!hasBackend()) {
         if (get().result?.missionId === missionId) return
         set({ result: { ...seedRekap, missionId }, status: 'ready' })
         return
       }
-      const [m, mine] = await Promise.all([api.mission(missionId, userId), api.myTeams(userId)])
+      const [m, mine, donations] = await Promise.all([api.mission(missionId, userId), api.myTeams(userId), api.myDonations(userId, 'ALL')])
       const me = m.members.find((x) => x.is_me)
+      // "Rangkuman kebaikanmu" merangkum semua donasi pengguna, dipisah per program.
+      const senyum = donations.items.filter((x) => x.program === 'Sambungkan Senyuman').reduce((a, x) => a + x.amount, 0)
       set({
         result: {
           missionId,
           teamName: m.team.name,
-          poinBumi: m.me?.total_points ?? 0,
-          poinSesama: 0,
+          poinBumi: donations.summary.total_points - senyum,
+          poinSesama: senyum,
           avatar: me?.avatar ?? null,
-          sesama: [],
+          sesama: senyum > 0 ? [{ label: 'Sepatu', unit: 'Sepatu', qty: senyum / 500, poin: senyum }] : [],
           misiGagal: mine.missions.filter((x) => x.status === 'EXPIRED' || x.status === 'SETTLED').length,
         },
         status: 'ready',
@@ -214,7 +219,7 @@ export const useDemoTargets = create<{
     if (get().userId === userId && get().status !== 'error') return
     set({ status: 'loading', userId })
     try {
-      if (!isConfigured) {
+      if (!hasBackend()) {
         set({
           targets: { invite: { code: 'JB-CACACA', missionId: 'seed-cacaca', teamName: 'CACACA', inviter: 'Hanifa' }, rekapMissionId: 'seed-cacaca' },
           status: 'ready',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, isConfigured, newIdempotencyKey } from '../api'
+import { api, hasBackend, newIdempotencyKey } from '../api'
+import { sandbox } from '../api/sandbox'
 import iconShoes from '../assets/bcc/icon-shoes.png'
 import iconTree from '../assets/bcc/icon-tree.png'
 import header from '../assets/bcc/mandiri-header.webp'
@@ -11,7 +12,7 @@ import { FormBackground, FormInfo, GreyCheckbox, GreyFooter, Note, PaketCard, Pr
 import { at } from '../components/layout'
 import { formatPoin, POIN_PER_POHON } from '../lib/format'
 import { splitPoints } from '../lib/points'
-import { PAKET_BUMI, PAKET_SENYUMAN, SENYUMAN_TERSEDIA, type Program } from '../lib/programs'
+import { PAKET_BUMI, PAKET_SENYUMAN, PROGRAM_CODE, senyumanTersedia, type Program } from '../lib/programs'
 import { useMyProfile, useSession, useWallet } from '../store'
 import { notifPath } from '../lib/notif'
 
@@ -32,7 +33,10 @@ export default function DonasiMandiriScreen() {
   const { poinAksi, telkomselPoin, load: loadWallet } = useWallet()
   const profile = useMyProfile()
 
-  const [program, setProgram] = useState<Program>(q.get('program') === 'senyuman' && SENYUMAN_TERSEDIA ? 'senyuman' : 'bumi')
+  // Live Demo: ikuti program skenario yang dipilih juri.
+  const [program, setProgram] = useState<Program>(() =>
+    senyumanTersedia() && (q.get('program') === 'senyuman' || (sandbox.active() && sandbox.tourProgram() === 'SAMBUNGKAN_SENYUMAN')) ? 'senyuman' : 'bumi',
+  )
   const [paket, setPaket] = useState<number>(PAKET_BUMI[0].poin)
   const [qty, setQty] = useState(1)
   const [accept, setAccept] = useState(false)
@@ -43,7 +47,7 @@ export default function DonasiMandiriScreen() {
 
   useEffect(() => {
     void loadWallet(userId)
-    if (!isConfigured) return
+    if (!hasBackend()) return
     let cancelled = false
     api
       .myDonations(userId, 'INDIVIDUAL')
@@ -74,14 +78,14 @@ export default function DonasiMandiriScreen() {
     setSubmitting(true)
     setError(undefined)
     try {
+      if (hasBackend()) {
+        // Sambungkan Senyuman hanya aktif di sandbox Live Demo (Supabase MVP menonaktifkannya).
+        await api.donate(userId, total, idemKey.current, PROGRAM_CODE[program])
+        void loadWallet(userId)
+      }
       if (senyuman) {
-        // TODO(backend): program Sambungkan Senyuman belum ada; hanya bisa dicoba dengan data contoh.
         navigate(notifPath('target-individu', { program: 'senyuman', poin: total }))
         return
-      }
-      if (isConfigured) {
-        await api.donate(userId, total, idemKey.current)
-        void loadWallet(userId)
       }
       const pohonBaru = Math.floor((individuSebelum + total) / POIN_PER_POHON) - Math.floor(individuSebelum / POIN_PER_POHON)
       navigate(pohonBaru > 0 ? notifPath('target-individu', { pohon: pohonBaru }) : notifPath('donasi', { poin: total }))
@@ -119,13 +123,13 @@ export default function DonasiMandiriScreen() {
         x={202}
         y={452}
         label="Sambungkan Senyuman"
-        state={!SENYUMAN_TERSEDIA ? 'disabled' : senyuman ? 'selected' : 'idle'}
+        state={!senyumanTersedia() ? 'disabled' : senyuman ? 'selected' : 'idle'}
         onClick={() => change(() => {
           setProgram('senyuman')
           setQty(1)
         })}
       />
-      {!SENYUMAN_TERSEDIA && (
+      {!senyumanTersedia() && (
         <Note x={202} y={492} w={152}>
           *Program tidak tersedia saat ini
         </Note>

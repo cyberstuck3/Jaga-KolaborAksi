@@ -23,7 +23,7 @@ const GLASS = { background: 'rgba(255,255,255,0.1)', boxShadow: DROP }
 /**
  * Rekap Aksiku sesuai frame bcc "wrapped": ringkasan setelah target tim tercapai (FR-50),
  * termasuk rincian program sosial dan jumlah misi gagal.
- * Pohon & poin dari kontribusi pengguna di misi ini; reduksi karbon = pohon × 19,5 kg (konstanta MVP).
+ * Pohon & poin dari semua donasi Jaga Bumi pengguna; reduksi karbon = pohon × 19,5 kg (konstanta MVP).
  */
 export default function RekapAksikuScreen({ missionId: fromProp }: { missionId?: string }) {
   const params = useParams()

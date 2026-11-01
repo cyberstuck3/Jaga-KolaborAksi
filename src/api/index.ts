@@ -1,28 +1,26 @@
 // Klien backend Jaga KolaborAksi: pembungkus bertipe untuk RPC Supabase.
 // Nama fungsi mengikuti kontrak API usulan di PRD Bagian 4.5.
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js'
+import { ApiError } from './errors'
+import { sandbox, sandboxApi, sandboxDemo } from './sandbox'
 import type * as T from './types'
 
 export type * from './types'
+export { ApiError }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-export const isConfigured = Boolean(url && anonKey)
+const supabaseConfigured = Boolean(url && anonKey)
+
+/** Ada backend (Supabase, atau sandbox Live Demo)? Tanpa backend layar memakai data contoh. */
+export const hasBackend = () => supabaseConfigured || sandbox.active()
+
+/** Data berasal dari Supabase asli (bukan data contoh/sandbox). */
+export const usesSupabase = () => supabaseConfigured && !sandbox.active()
 
 // `||` (bukan `??`): env yang ada tapi kosong juga dianggap belum dikonfigurasi.
 export const supabase = createClient(url || 'http://localhost:54321', anonKey || 'missing-anon-key')
-
-export class ApiError extends Error {
-  code: T.ErrorCode | string
-  detail: Record<string, unknown>
-
-  constructor(code: string, message: string, detail: Record<string, unknown>) {
-    super(message)
-    this.code = code
-    this.detail = detail
-  }
-}
 
 function parseDetail(details: string | null | undefined): Record<string, unknown> {
   if (!details) return {}
@@ -63,7 +61,7 @@ export function formatImpact(points: number) {
   return `${(points / 5000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Benih`
 }
 
-export const api = {
+const supabaseApi = {
   // --- Baca ---
   wallet: (userId: string) => call<T.Wallet>('get_wallet', { p_user: userId }),
   eligibility: (userId: string) => call<T.Eligibility>('get_eligibility', { p_user: userId }),
@@ -103,7 +101,8 @@ export const api = {
   },
 
   // --- Tulis ---
-  donate: (userId: string, amount: number, idempotencyKey: string) =>
+  // `program` diabaikan Supabase MVP (hanya Jaga Bumi); dipakai sandbox Live Demo.
+  donate: (userId: string, amount: number, idempotencyKey: string, _program?: T.ProgramCode) =>
     call<T.Receipt>('donate', { p_user: userId, p_amount: amount, p_idempotency_key: idempotencyKey }),
   createTeam: (input: {
     userId: string
@@ -113,6 +112,7 @@ export const api = {
     idempotencyKey: string
     acceptTnc: boolean
     acceptTimeoutClause: boolean
+    program?: T.ProgramCode
   }) =>
     call<T.TeamResult>('create_team', {
       p_user: input.userId,
@@ -178,7 +178,7 @@ export const api = {
  * settlement) dikunci untuk publishable key (migrasi lock_demo) dan akan gagal dari browser;
  * jalankan dari SQL Editor Supabase. state/users/audit/missions tetap bisa dipakai.
  */
-export const demo = {
+const supabaseDemo = {
   state: () => call<T.DemoState>('demo_state'),
   users: () => call<T.DemoUser[]>('demo_list_users'),
   reset: () => call<{ missions: Record<string, string>; state: T.DemoState }>('demo_reset'),
@@ -207,6 +207,16 @@ export const demo = {
     return data as unknown as T.DemoMission[]
   },
 }
+
+/** Saat Live Demo aktif, fungsi yang punya padanan di sandbox dijalankan lokal (tanpa Supabase). */
+function routed<L extends Record<string, (...args: never[]) => unknown>>(live: L, local: Partial<L>): L {
+  return Object.fromEntries(
+    Object.entries(live).map(([k, fn]) => [k, (...args: never[]) => (sandbox.active() && local[k] ? local[k] : fn)(...args)]),
+  ) as L
+}
+
+export const api = routed(supabaseApi, sandboxApi)
+export const demo = routed(supabaseDemo, sandboxDemo)
 
 /** Halaman tim real-time (pengganti WS /v1/missions/{id}/stream): panggil onChange lalu muat ulang api.mission. */
 export function subscribeMission(missionId: string, onChange: () => void): () => void {

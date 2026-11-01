@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { sandbox } from '../api/sandbox'
 import beranda from '../assets/figma/beranda.jpg'
 import handshake from '../assets/figma/handshake-white-sm.svg'
 import { Artboard } from '../components/Artboard'
@@ -42,7 +43,7 @@ export default function BerandaScreen() {
 
       {/* Pill Telkomsel Poin (menimpa tangkapan layar di desain). */}
       <div
-        style={at(290, 293, 82, 19, { borderRadius: 9.5, background: 'linear-gradient(90deg, #A67206 0%, #C4820B 60%, #DF8D0F 100%)' })}
+        style={at(290, 293, 82, 19, { borderRadius: 9.5, background: 'linear-gradient(90deg, #C98F39 0%, #DA9D45 55%, #EBA953 100%)' })}
         className="flex items-center gap-1 pl-[6px] text-white"
         aria-label={`Telkomsel Poin ${tp}`}
       >
@@ -83,6 +84,12 @@ const SHEET_TEXT = {
  */
 function KuotaSheet({ rollover, onClose }: { rollover: boolean; onClose: () => void }) {
   const navigate = useNavigate()
+  const userId = useSession((s) => s.userId)
+  const setuju = () => {
+    // Live Demo: kredit poin hasil konversi di sandbox. Di Supabase belum ada API konversi kuota.
+    if (sandbox.active()) sandbox.convertKuota(userId, rollover ? { tp: 900 } : { pa: 900 })
+    navigate('/donasi')
+  }
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="kuota-title" style={at(0, 0, W, H)} className="z-40">
       <button type="button" aria-label="Tutup" onClick={onClose} style={at(0, 0, W, H, { background: 'rgba(0,0,0,0.32)' })} />
@@ -96,7 +103,7 @@ function KuotaSheet({ rollover, onClose }: { rollover: boolean; onClose: () => v
         </p>
         {(
           [
-            [77, 'SETUJU', () => navigate('/donasi')],
+            [77, 'SETUJU', setuju],
             [210, 'TIDAK SETUJU', onClose],
           ] as const
         ).map(([x, label, onClick]) => (

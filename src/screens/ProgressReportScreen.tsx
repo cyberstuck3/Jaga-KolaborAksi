@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, isConfigured, type MissionStatus } from '../api'
+import { api, hasBackend, type MissionStatus } from '../api'
 import panelSun from '../assets/bcc/panel-sun.webp'
 import panelTree from '../assets/bcc/panel-tree.webp'
 import bg from '../assets/bcc/progress.webp'
@@ -12,6 +12,7 @@ import { BottomNavBar } from '../components/BottomNav'
 import { BackHit } from '../components/Chrome'
 import { at } from '../components/layout'
 import { formatPohon, formatPoin, POIN_PER_POHON } from '../lib/format'
+import { isSenyuman, PAKET_SENYUMAN, TARGET_TIM_SENYUMAN } from '../lib/programs'
 import { useMyProfile, useSession } from '../store'
 
 const W = 393
@@ -83,12 +84,13 @@ async function loadCards(userId: string, nickname: string, avatar: string | null
     const d = details[i]
     const created = d?.events.reduce<string | null>((min, e) => (!min || e.created_at < min ? e.created_at : min), null)
     const others = m.my_status === 'ACTIVE' ? m.active_members - 1 : m.active_members
+    const senyuman = isSenyuman(m.program)
     return {
       id: m.id,
       kind: 'TIM',
       title: `TIM ${m.team.name.toUpperCase()}`,
-      program: 'Jaga Bumi',
-      detail: `Target ${formatPohon(m.target_points)}`,
+      program: senyuman ? 'Sambungkan Senyuman' : 'Jaga Bumi',
+      detail: senyuman ? `Target ${formatPoin(m.target_points / PAKET_SENYUMAN.poin)} pasang sepatu` : `Target ${formatPohon(m.target_points)}`,
       dates: [...(created ? [['Dibuat', tanggal(created)] as [string, string]] : []), ['Berakhir', tanggal(m.deadline_at)]],
       status: STATUS[m.status],
       collected: m.collected_points,
@@ -97,15 +99,16 @@ async function loadCards(userId: string, nickname: string, avatar: string | null
         avatars: [...(m.my_status === 'ACTIVE' ? [avatar] : []), ...(d?.members.filter((x) => !x.is_me).map((x) => x.avatar) ?? [])],
         label: m.my_status === 'ACTIVE' ? `Anda dan ${others} orang lainnya` : `${others} orang di tim ini`,
       },
-      panel: 'tree',
+      panel: senyuman ? 'sun' : 'tree',
       to: m.status === 'COMPLETED' ? `/rekap/${m.id}` : m.status === 'ACTIVE' && m.my_status === 'ACTIVE' ? '/leaderboard' : undefined,
     }
   })
 
   // Donasi individu Jaga Bumi dikumpulkan per pohon: progres menuju pohon berikutnya (FR-15).
-  const total = donations.summary.total_points
+  const bumi = donations.items.filter((x) => !isSenyuman(x.program))
+  const total = bumi.reduce((a, x) => a + x.amount, 0)
   if (total > 0) {
-    const times = donations.items.map((x) => x.committed_at).sort()
+    const times = bumi.map((x) => x.committed_at).sort()
     cards.push({
       id: 'individu',
       kind: 'INDIVIDU',
@@ -123,7 +126,32 @@ async function loadCards(userId: string, nickname: string, avatar: string | null
       to: '/donasi/mandiri',
     })
   }
-  return cards
+
+  // Sambungkan Senyuman (sandbox Live Demo): progres per 10 pasang sepatu.
+  const senyum = donations.items.filter((x) => isSenyuman(x.program))
+  const totalSenyum = senyum.reduce((a, x) => a + x.amount, 0)
+  if (totalSenyum > 0) {
+    const times = senyum.map((x) => x.committed_at).sort()
+    cards.push({
+      id: 'individu-senyuman',
+      kind: 'INDIVIDU',
+      title: nickname.toUpperCase(),
+      program: 'Sambungkan Senyuman',
+      detail: `${PAKET_SENYUMAN.label} · ${formatPoin(totalSenyum / PAKET_SENYUMAN.poin)} pasang`,
+      dates: [
+        ['Dibuat', tanggal(times[0])],
+        ['Terakhir', tanggal(times[times.length - 1])],
+      ],
+      status: 'Berlangsung',
+      collected: totalSenyum,
+      target: (Math.floor(totalSenyum / TARGET_TIM_SENYUMAN) + 1) * TARGET_TIM_SENYUMAN,
+      panel: 'sun',
+      to: '/donasi/mandiri?program=senyuman',
+    })
+  }
+  // Aksi yang masih berjalan di atas, lalu yang tercapai, terakhir yang gagal.
+  const order = ['Berlangsung', 'Tercapai', 'Gagal']
+  return cards.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
 }
 
 /**
@@ -139,7 +167,7 @@ export default function ProgressReportScreen() {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    if (!profile || !isConfigured) return
+    if (!profile || !hasBackend()) return
     let cancelled = false
     loadCards(userId, profile.nickname, profile.avatar)
       .then((c) => !cancelled && setLoaded(c))
@@ -149,7 +177,7 @@ export default function ProgressReportScreen() {
     }
   }, [userId, profile])
 
-  const cards = isConfigured ? loaded : profile && seedCards(profile.nickname, profile.avatar)
+  const cards = hasBackend() ? loaded : profile && seedCards(profile.nickname, profile.avatar)
 
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase()
