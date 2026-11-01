@@ -1,6 +1,4 @@
 import coin from '../assets/figma/coin.png'
-import handshakeWhite from '../assets/figma/handshake-white.svg'
-import handshake from '../assets/figma/handshake.svg'
 import treeWhite from '../assets/figma/tree-white.svg'
 import tree from '../assets/figma/tree.svg'
 import { formatJumlahPohon, formatPoin } from '../lib/format'
@@ -54,9 +52,10 @@ export function MetricPill({ metrics, variant, size }: { metrics: Metrics; varia
   const row = size === 'row'
   // Koordinat relatif dari frame Figma (lihat JSDoc).
   const p = row
-    ? { w: 133, h: 35, icon: [11, 6, 19.5, 21.5], num: [33, 3], unit: [34, 20], div: [67, 6, 22], hs: [76, 11, 21, 15.5], num2: [105, 2], unit2: [106, 19], fs: 15, us: 6 }
-    : { w: 94, h: 21, icon: [5, 2, 15, 16.5], num: [22, 0], unit: [22, 11], div: [47, 2, 16], hs: [51, 5, 15, 11.1], num2: [71, 0], unit2: [71, 10], fs: 10, us: 6 }
+    ? { w: 133, h: 35, icon: [11, 6, 19.5, 21.5], num: [33, 3], unit: [34, 20], div: [67, 6, 22], hs: [72, 8.5, 19, 19], num2: [94, 2], unit2: [95, 19], fs: 15, us: 6 }
+    : { w: 94, h: 21, icon: [5, 2, 15, 16.5], num: [22, 0], unit: [22, 11], div: [47, 2, 16], hs: [50, 4.5, 12, 12], num2: [64, 0], unit2: [64, 10], fs: 10, us: 6 }
   const numMax = row ? 32 : 22
+  // Angka poin asli bisa 6–7 karakter ("115.000"): koin digeser kiri agar kolomnya cukup lebar.
   return (
     <div style={{ ...PILL, position: 'relative', width: p.w, height: p.h }} className="text-white">
       <img src={row ? tree : treeWhite} alt="" style={at(p.icon[0], p.icon[1], p.icon[2], p.icon[3])} />
@@ -65,8 +64,13 @@ export function MetricPill({ metrics, variant, size }: { metrics: Metrics; varia
       </span>
       <span style={at(p.unit[0], p.unit[1], undefined, 9, { fontSize: p.us, lineHeight: '9px' })}>Pohon</span>
       <span style={at(p.div[0] - 1, p.div[1], 2, p.div[2])} className="bg-white" />
-      <img src={row ? handshake : handshakeWhite} alt="" style={at(p.hs[0], p.hs[1], p.hs[2], p.hs[3])} />
-      <span style={at(p.num2[0], p.num2[1], p.w - p.num2[0] - 2, p.fs * 1.5, { fontSize: fit(poin, p.fs, row ? 2 : 3), lineHeight: `${p.fs * 1.5}px` })} className="whitespace-nowrap font-bold">
+      {/* Desain bcc: koin (baris) dan lingkaran putih (podium) menggantikan ikon jabat tangan. */}
+      {row ? (
+        <img src={coin} alt="" style={at(p.hs[0], p.hs[1], p.hs[2], p.hs[3])} />
+      ) : (
+        <span style={at(p.hs[0], p.hs[1], p.hs[2], p.hs[3], { borderRadius: '50%', background: '#F4EEE3' })} />
+      )}
+      <span style={at(p.num2[0], p.num2[1], p.w - p.num2[0] - 2, p.fs * 1.5, { fontSize: fit(poin, p.fs, 4), lineHeight: `${p.fs * 1.5}px` })} className="whitespace-nowrap font-bold">
         {poin}
       </span>
       <span style={at(p.unit2[0], p.unit2[1], undefined, 9, { fontSize: p.us, lineHeight: '9px' })}>Poin</span>

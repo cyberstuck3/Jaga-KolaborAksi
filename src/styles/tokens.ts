@@ -43,6 +43,27 @@ export const color = {
     text: '#6C321C',
     bar: '#9AC532',
   },
+  /** Alur donasi baru (Home Donasi, Donasi Mandiri/Tim, notifikasi, Progress Report). */
+  donasi: {
+    /** Tombol notifikasi, chip terpilih, label status kartu. */
+    red: '#EC0225',
+    redTop: '#FB0325',
+    redBottom: '#C6021D',
+    greyTop: '#D7D7D7',
+    greyBottom: '#AAAAAA',
+    /** Pill saldo "POIN SAAT INI" (kiri → kanan). */
+    teal: '#2EA396',
+    tealEnd: '#3CB6AA',
+    /** Judul & label form. */
+    ink: '#434343',
+    muted: '#ACA7A7',
+    border: '#808080',
+    /** Catatan merah miring "*Program tidak tersedia saat ini". */
+    note: '#FC4F66',
+    track: '#ECECEC',
+    barStart: '#FC2222',
+    barEnd: '#FE8D1A',
+  },
   ink: {
     /** Teks kartu rangkuman (hitam 70%). */
     DEFAULT: 'rgba(0,0,0,0.7)',

@@ -23,6 +23,9 @@ export type ErrorCode =
   | 'TEAM_NOT_SAVED'
   | 'NOT_FOUND'
 
+/** Program donasi. Backend Supabase MVP baru punya Jaga Bumi; Sambungkan Senyuman ada di sandbox Live Demo. */
+export type ProgramCode = 'JAGA_BUMI' | 'SAMBUNGKAN_SENYUMAN'
+
 export type MissionStatus = 'ACTIVE' | 'COMPLETED' | 'EXPIRED' | 'SETTLED'
 
 export type ContributionStatus = 'HELD' | 'PENDING_SETTLEMENT' | 'SETTLED' | 'REFUNDED_PARTIAL' | 'REDIRECTED'
@@ -132,6 +135,8 @@ export interface MissionSummary {
   active_members: number
   reserved_slots: number
   capacity: number
+  /** Tidak dikirim Supabase MVP (selalu Jaga Bumi). */
+  program?: ProgramCode
 }
 
 export interface MissionMember {

@@ -1,16 +1,18 @@
 import { useEffect, type ReactNode } from 'react'
 import { DemoMenuButton } from '../components/DemoMenuButton'
 import { useDemoTargets, useSession } from '../store'
+import { useTour } from '../tour/store'
 import GabungTimScreen from './GabungTimScreen'
 import PlaceholderScreen from './PlaceholderScreen'
 import RekapAksikuScreen from './RekapAksikuScreen'
 
-/** Layar demo + tombol mengambang "Menu Demo". */
+/** Layar demo + tombol mengambang "Menu Demo" (disembunyikan selama Live Demo, panelnya punya tombol keluar). */
 export function WithDemoMenu({ children }: { children: ReactNode }) {
+  const touring = useTour((s) => s.active)
   return (
     <>
       {children}
-      <DemoMenuButton />
+      {!touring && <DemoMenuButton />}
     </>
   )
 }

@@ -4,8 +4,24 @@ import type { Leaderboard, LeaderboardRow, MissionDetail, Wallet } from '../api'
 import cat from '../assets/figma/avatar-cat.jpg'
 import duck from '../assets/figma/avatar-duck.jpg'
 import globe from '../assets/figma/avatar-globe.jpg'
+import type { MissionResult, Profile } from '.'
 
 export const seedWallet: Wallet = { poin_aksi: 100, telkomsel_poin: 883, total: 983 }
+
+export const seedProfile: Profile = { nickname: 'Feisyaaa', avatar: globe, tier: 'GOLD' }
+
+/** Angka mengikuti mockup "wrapped": 1 pohon + 2 Sepatu + 1 Buku, 1 misi gagal. */
+export const seedRekap: Omit<MissionResult, 'missionId'> = {
+  teamName: 'CACACA',
+  poinBumi: 50000,
+  poinSesama: 1500,
+  avatar: duck,
+  sesama: [
+    { label: 'Sepatu', unit: 'Sepatu', qty: 2, poin: 1000 },
+    { label: 'Buku', unit: 'Buku', qty: 1, poin: 500 },
+  ],
+  misiGagal: 1,
+}
 
 const rows = (names: string[], points: number[], avatars?: string[]): LeaderboardRow[] =>
   names.map((name, i) => ({
