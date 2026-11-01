@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import beranda from '../assets/figma/beranda.jpg'
 import handshake from '../assets/figma/handshake-white-sm.svg'
 import { Artboard } from '../components/Artboard'
@@ -16,12 +16,14 @@ const pillFont = (text: string) => Math.min(12, (58 / text.length) * 1.75)
 /**
  * Beranda MyTelkomsel sesuai frame Figma "iPhone 16 - 1" (render asli sebagai latar).
  * Dua pill saldo (PRD 4.2) ditimpa dengan data asli: mahkota = Telkomsel Poin,
- * jabat tangan = Poin Aksi. Banner "Tukar poin, Berikan dampak" → Jaga Bumi (FR-01);
- * tab Reward → leaderboard.
+ * jabat tangan = Poin Aksi. Banner "Tukar poin, Berikan dampak" → Home Donasi (FR-01);
+ * tab Reward → leaderboard. `?kuota=...` membuka sheet Tukar Sisa Kuota.
  */
 export default function BerandaScreen() {
   const userId = useSession((s) => s.userId)
   const { poinAksi, telkomselPoin, load } = useWallet()
+  const [q, setQ] = useSearchParams()
+  const kuota = q.get('kuota')
 
   useEffect(() => {
     void load(userId)
@@ -62,8 +64,53 @@ export default function BerandaScreen() {
         </span>
       </div>
 
-      <Link to="/jaga-bumi" aria-label="Tukar poin, berikan dampak. Cek sekarang" style={at(0, 70, W, 140)} />
+      <Link to="/donasi" aria-label="Tukar poin, berikan dampak. Cek sekarang" style={at(0, 70, W, 140)} />
       <Link to="/leaderboard" aria-label="Reward: leaderboard Jaga Bumi" style={at(236, 775, 66, 77)} />
+      {(kuota === 'rollover' || kuota === 'non-rollover') && <KuotaSheet rollover={kuota === 'rollover'} onClose={() => setQ({}, { replace: true })} />}
     </Artboard>
+  )
+}
+
+const SHEET_TEXT = {
+  // TODO(backend): angka kuota & konversi masih contoh dari desain; belum ada API konversi kuota.
+  rollover: 'Sisa 1,2 GB akan dirollover ke periode berikutnya. Ubah jadi 900 Telkomsel Poin untuk berdonasi',
+  nonRollover: 'Sisa 1,2 GB akan menjadi 600 Telkomsel Poin. Ubah jadi 900 Poin Aksi untuk berdonasi',
+}
+
+/**
+ * Bottom sheet "Tukar Sisa Kuota" H- konversi kuota (frame bcc "[NOTIFIKASI ROLLOVER]" &
+ * "[NOTIFIKASI NON-ROLLOVER] H- KONVERSI KUOTA"). Buka lewat `/beranda?kuota=rollover|non-rollover`.
+ */
+function KuotaSheet({ rollover, onClose }: { rollover: boolean; onClose: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="kuota-title" style={at(0, 0, W, H)} className="z-40">
+      <button type="button" aria-label="Tutup" onClick={onClose} style={at(0, 0, W, H, { background: 'rgba(0,0,0,0.32)' })} />
+      <div style={at(0, 558, W, H - 558, { borderRadius: '22px 22px 0 0', boxShadow: '0 -4px 12px rgba(0,0,0,0.12)' })} className="bg-white">
+        <div style={at(174, 15, 48, 6, { borderRadius: 3 })} className="bg-[#DDDDDD]" />
+        <h2 id="kuota-title" style={at(0, 44, W, 24, { fontSize: 16, lineHeight: '24px' })} className="text-center font-semibold text-[#434343]">
+          Tukar Sisa Kuota
+        </h2>
+        <p style={at(46, 92, 301, 34, { fontSize: 11.5, lineHeight: '17px' })} className="text-center text-donasi-muted">
+          {rollover ? SHEET_TEXT.rollover : SHEET_TEXT.nonRollover}
+        </p>
+        {(
+          [
+            [77, 'SETUJU', () => navigate('/donasi')],
+            [210, 'TIDAK SETUJU', onClose],
+          ] as const
+        ).map(([x, label, onClick]) => (
+          <button
+            key={label}
+            type="button"
+            onClick={onClick}
+            style={at(x, 161, 106, 30, { borderRadius: 15, fontSize: 11 })}
+            className="bg-donasi-red font-bold text-white active:scale-[0.98]"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

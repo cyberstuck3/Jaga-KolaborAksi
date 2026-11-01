@@ -19,6 +19,20 @@ export function BackButton({ y = 24.6 }: { y?: number }) {
   )
 }
 
+/** Area ketuk kembali untuk frame yang panahnya sudah tergambar di latar. */
+export function BackHit({ fallback = '/' }: { fallback?: string }) {
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      aria-label="Kembali"
+      onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(fallback))}
+      style={at(8, 14, 44, 36)}
+      className="z-30"
+    />
+  )
+}
+
 /** Teks "MyTelkomsel" di dasar setiap layar. */
 export function Footer({ y, width, size }: { y: number; width: number; size: 6 | 8 }) {
   return (

@@ -1,8 +1,8 @@
 // Store global (Zustand). Data diambil dari RPC Supabase; tanpa konfigurasi pakai seed.
+import { useEffect } from 'react'
 import { create } from 'zustand'
-import { api, demo, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType } from '../api'
-import duck from '../assets/figma/avatar-duck.jpg'
-import { seedLeaderboards, seedWallet } from './seed'
+import { api, demo, isConfigured, type Leaderboard, type LeaderboardPeriod, type LeaderboardType, type Tier } from '../api'
+import { seedLeaderboards, seedProfile, seedRekap, seedWallet } from './seed'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -48,6 +48,48 @@ export const useWallet = create<{
   },
 }))
 
+export interface Profile {
+  nickname: string
+  avatar: string | null
+  tier: Tier
+}
+
+const TIER_LABEL: Record<Tier, string> = { REGULER: 'Reguler', GOLD: 'Gold', PLATINUM: 'Platinum', DIAMOND: 'Diamond' }
+export const tierLabel = (t: Tier) => TIER_LABEL[t]
+
+/** Nama, avatar, dan tier akun demo aktif (judul "CONGRATULATION FEISYAAA", kartu Home). */
+export const useProfile = create<{
+  profile: Profile | null
+  userId?: string
+  load: (userId: string) => Promise<void>
+}>((set, get) => ({
+  profile: null,
+  async load(userId) {
+    if (get().userId === userId && get().profile) return
+    set({ userId })
+    try {
+      if (!isConfigured) {
+        set({ profile: seedProfile })
+        return
+      }
+      const u = (await demo.users()).find((x) => x.id === userId)
+      set({ profile: u ? { nickname: u.nickname, avatar: u.avatar, tier: u.tier } : { nickname: userId, avatar: null, tier: 'REGULER' } })
+    } catch {
+      set({ profile: { nickname: userId, avatar: null, tier: 'REGULER' } })
+    }
+  },
+}))
+
+/** Profil akun aktif (dimuat sekali per akun). */
+export function useMyProfile() {
+  const userId = useSession((s) => s.userId)
+  const { profile, load } = useProfile()
+  useEffect(() => {
+    void load(userId)
+  }, [load, userId])
+  return profile
+}
+
 export interface LeaderboardData {
   board: Leaderboard
   /** Nama tim untuk tab Tim Saya. */
@@ -79,11 +121,11 @@ export const useLeaderboard = create<{
           return
         }
         result = {
-          board: await api.leaderboard(type, userId, { missionId: mine.id, period, limit: 10 }),
+          board: await api.leaderboard(type, userId, { missionId: mine.id, period, limit: 30 }),
           teamName: mine.team.name,
         }
       } else {
-        result = { board: await api.leaderboard(type, userId, { period, limit: 10 }) }
+        result = { board: await api.leaderboard(type, userId, { period, limit: 30 }) }
       }
       set({ data: { ...get().data, [type]: result }, status: 'ready' })
     } catch (e) {
@@ -100,6 +142,17 @@ export interface MissionResult {
   /** Poin program sosial (Berdampak untuk sesama); belum ada di backend MVP. */
   poinSesama: number
   avatar: string | null
+  /** Rincian program sosial per paket, mis. 2 Sepatu = 1.000 poin. */
+  sesama?: SesamaItem[]
+  /** Jumlah misi tim pengguna yang gagal (lewat deadline). */
+  misiGagal?: number
+}
+
+export interface SesamaItem {
+  label: string
+  unit: string
+  qty: number
+  poin: number
 }
 
 /** Hasil misi untuk layar Rekap Aksiku. */
@@ -118,13 +171,10 @@ export const useMissionResult = create<{
     try {
       if (!isConfigured) {
         if (get().result?.missionId === missionId) return
-        set({
-          result: { missionId, teamName: 'CACACA', poinBumi: 50000, poinSesama: 150, avatar: duck },
-          status: 'ready',
-        })
+        set({ result: { ...seedRekap, missionId }, status: 'ready' })
         return
       }
-      const m = await api.mission(missionId, userId)
+      const [m, mine] = await Promise.all([api.mission(missionId, userId), api.myTeams(userId)])
       const me = m.members.find((x) => x.is_me)
       set({
         result: {
@@ -133,6 +183,8 @@ export const useMissionResult = create<{
           poinBumi: m.me?.total_points ?? 0,
           poinSesama: 0,
           avatar: me?.avatar ?? null,
+          sesama: [],
+          misiGagal: mine.missions.filter((x) => x.status === 'EXPIRED' || x.status === 'SETTLED').length,
         },
         status: 'ready',
       })
@@ -144,7 +196,7 @@ export const useMissionResult = create<{
 
 export interface DemoTargets {
   /** Undangan tim yang bisa digabung pengguna aktif. */
-  invite: { code: string; teamName: string; inviter: string } | null
+  invite: { code: string; missionId: string; teamName: string; inviter: string } | null
   /** Misi tercapai milik pengguna aktif, untuk Rekap Aksiku. */
   rekapMissionId: string | null
 }
@@ -164,7 +216,7 @@ export const useDemoTargets = create<{
     try {
       if (!isConfigured) {
         set({
-          targets: { invite: { code: 'JB-CACACA', teamName: 'CACACA', inviter: 'Hanifa' }, rekapMissionId: 'seed-cacaca' },
+          targets: { invite: { code: 'JB-CACACA', missionId: 'seed-cacaca', teamName: 'CACACA', inviter: 'Hanifa' }, rekapMissionId: 'seed-cacaca' },
           status: 'ready',
         })
         return
@@ -178,7 +230,7 @@ export const useDemoTargets = create<{
       for (const m of active) {
         const inv = await api.invite(userId, m.invite_code)
         if (inv.state === 'CAN_JOIN' || inv.state === 'RESERVED') {
-          invite = { code: m.invite_code, teamName: m.team.name, inviter: m.initiator.nickname }
+          invite = { code: m.invite_code, missionId: m.id, teamName: m.team.name, inviter: m.initiator.nickname }
           break
         }
       }
