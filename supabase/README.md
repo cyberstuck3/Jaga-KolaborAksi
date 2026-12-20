@@ -1,64 +1,51 @@
-# Backend Jaga KolaborAksi (Supabase)
+# Jaga KolaborAksi backend (Supabase)
 
-Backend prototipe demo untuk PRD *Telkomsel Jaga KolaborAksi Release 1.0*. Semua logika bisnis
-ada di fungsi Postgres, dipanggil dari frontend lewat `src/api` (`api.*` dan `demo.*`).
+Demo backend for the *Telkomsel Jaga KolaborAksi Release 1.0* product spec. All business logic lives in Postgres functions, called from the frontend through `src/api` (`api.*` and `demo.*`).
 
-## Setup (sekali, ±10 menit, gratis)
+## Setup (once, about 10 minutes, free)
 
-1. Buat akun di [supabase.com](https://supabase.com), lalu **New project** (region Singapore).
-2. Buka **SQL Editor** dan jalankan isi file berikut **secara berurutan**:
+1. Create an account at [supabase.com](https://supabase.com), then **New project** (Singapore region).
+2. Open the **SQL Editor** and run these files **in order**:
    1. `migrations/20261021000001_core.sql`
    2. `migrations/20261021000002_demo.sql`
    3. `migrations/20261022000001_lock_demo.sql`
-3. Masih di SQL Editor, isi data demo: `select demo_reset();`
-4. Buka **Project Settings → API**, salin *Project URL* dan *anon public key* ke `.env.local`
-   (salin dari `.env.example`).
-5. Jalankan `npm run dev`.
+3. Still in the SQL Editor, load the demo data: `select demo_reset();`
+4. Open **Project Settings → API** and copy the *Project URL* and the *anon public key* into `.env.local` (start from `.env.example`).
+5. Run `npm run dev`.
 
-> Proyek gratis Supabase "tidur" bila tidak dipakai 7 hari. Buka dashboard sehari sebelum pitching.
+> Free Supabase projects pause after 7 days without use. Open the dashboard the day before a pitch.
 
-## Akun demo
+## Demo accounts
 
-| Akun | Tier | Poin Aksi | Telkomsel Poin | Peran di demo |
+| Account | Tier | Action Points | Telkomsel Points | Role in the demo |
 |---|---|---|---|---|
-| `nadia` | Reguler | 250 | 200 | Persona A (Gen Z), saldo kecil |
-| `raka` | Gold | 0 | 19.700 | Persona B (Milenial), pembuat tim "Kantor Hijau Sudirman" |
-| `dina` | Platinum | 0 | 6.800 | Anggota 2 tim |
-| `bima` | Diamond | 0 | 67.500 | Pembuat "Pejuang Bibit" |
-| `sari` | Reguler | 150 | 0 | Belum terverifikasi → `NOT_ELIGIBLE` |
-| `tono` | Reguler | 500 | 1.000 | Nomor tidak aktif → `NOT_ELIGIBLE` |
+| `nadia` | Regular | 250 | 200 | Persona A (Gen Z), small balance |
+| `raka` | Gold | 0 | 19,700 | Persona B (Millennial), creator of team "Kantor Hijau Sudirman" |
+| `dina` | Platinum | 0 | 6,800 | Member of 2 teams |
+| `bima` | Diamond | 0 | 67,500 | Creator of "Pejuang Bibit" |
+| `sari` | Regular | 150 | 0 | Not verified → `NOT_ELIGIBLE` |
+| `tono` | Regular | 500 | 1,000 | Inactive number → `NOT_ELIGIBLE` |
 
-Saldo di atas adalah kondisi setelah `demo_reset()`.
+The balances above are the state after `demo_reset()`.
 
-## Skenario siap pakai
+## Ready-made scenarios
 
-| Tim | Kondisi | Untuk memperagakan |
+| Team | State | Demonstrates |
 |---|---|---|
-| Pejuang Bibit | 9/10 anggota | Rebutan slot terakhir (E1): `demo.raceLastSlot(id, 'nadia', 'raka')` atau dua HP menekan Gabung |
-| Kelas 12 IPA | Sisa target 30 poin | Tombol cepat nonaktif + "Lunasi sisa: 30 poin" (E3), lalu misi tercapai |
-| Kantor Hijau Sudirman | Deadline 2–5 hari lagi, Ayu sudah keluar | `demo.jumpToDeadline(id, -1)` → refund 50:50 pro-rata, Ayu tanpa refund |
-| Komunitas Sepeda Pagi | Tercapai & disimpan | Leaderboard kelompok, misi baru dari tim tersimpan |
+| Pejuang Bibit | 9/10 members | Race for the last slot (E1): `demo.raceLastSlot(id, 'nadia', 'raka')`, or two phones pressing Join |
+| Kelas 12 IPA | 30 points left to target | Quick buttons disabled + "Pay the remaining 30 points" (E3), then the mission completes |
+| Kantor Hijau Sudirman | Deadline in 2–5 days, Ayu has left | `demo.jumpToDeadline(id, -1)` → 50:50 pro-rata refund, no refund for Ayu |
+| Komunitas Sepeda Pagi | Completed and saved | Group leaderboard, a new mission from a saved team |
 
-Kontrol demo yang mengubah data (`demo_reset`, `demo_time_travel`, `demo_jump_to_deadline`,
-`demo_reset_clock`, `demo_set_tp_adapter`, `demo_grant_points`, `demo_race_last_slot`,
-`run_settlement_batch`) dikunci dari publishable key dan hanya bisa dijalankan dari SQL Editor,
-mis. `select demo_reset();` atau `select demo_time_travel(7, 0, 0);`. Fungsi baca (`demo_state`,
-`demo_list_users`, `get_audit`) tetap bisa dipanggil dari aplikasi.
+Demo controls that change data (`demo_reset`, `demo_time_travel`, `demo_jump_to_deadline`, `demo_reset_clock`, `demo_set_tp_adapter`, `demo_grant_points`, `demo_race_last_slot`, `run_settlement_batch`) are locked away from the publishable key and can only be run from the SQL Editor, e.g. `select demo_reset();` or `select demo_time_travel(7, 0, 0);`. Read functions (`demo_state`, `demo_list_users`, `get_audit`) can still be called from the app.
 
-## Tes
+## Tests
 
-`npm test` menjalankan semua migration di Postgres lokal (PGlite) dan memeriksa aturan FR-xx
-dan edge case PRD. Satu-satunya hal yang tidak bisa diuji lokal adalah konkurensi sungguhan antar
-koneksi; di Supabase hal itu dijaga oleh query atomik (Bagian 4.3) dan constraint tabel.
+`npm test` runs every migration in a local Postgres (PGlite) and checks the FR-xx rules and the edge cases in the spec. The only thing that cannot be tested locally is true concurrency between connections; on Supabase that is handled by atomic queries (Section 4.3) and table constraints.
 
-## Penyederhanaan untuk demo (bukan keputusan produk)
+## Demo simplifications (not product decisions)
 
-- Tanpa login: akun dipilih dari daftar, dan RPC menerima `p_user` langsung. Jangan dipakai untuk data asli.
-- Telkomsel Poin dan Jejakin disimulasikan di database yang sama.
-- Saga pembayaran (Bagian 4.2) berjalan dalam satu transaksi DB, sehingga kompensasi E5 otomatis.
-- Scheduler (reservasi kedaluwarsa, pengingat, timeout) dijalankan di awal setiap RPC, jadi ikut
-  bergerak saat mesin waktu dipakai.
-- Push notification diganti notifikasi in-app real-time; penggabungan push 60 detik (FR-74) belum ada.
-- Anggota yang sudah keluar tidak bisa bergabung lagi ke misi yang sama (`ALREADY_LEFT`).
-- Belum ditangani: E9 (refund ditahan saat nomor tidak aktif) dan E10 (Telkomsel Poin kedaluwarsa),
-  karena keduanya masih menunggu keputusan tim di Lampiran A.
+- No login: accounts are picked from a list, and RPCs accept `p_user` directly. Do not use with real data.
+- Telkomsel Points and the Jejakin impact partner are simulated in the same database.
+- The payment saga (Section 4.2) runs in a single DB transaction, so compensation for E5 is automatic.
+- The scheduler (reservation expiry, reminders, timeouts) runs at the start of every RPC, so it advances when the time machine is used.
